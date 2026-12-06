@@ -1,0 +1,20 @@
+<h2
+  id="confirm-dialog-title"
+  class="confirm__title">
+  {{ data.key + '.title' | transloco: data.params }}
+</h2>
+<p class="confirm__text">{{ data.key + '.text' | transloco: data.params }}</p>
+<div class="confirm__actions">
+  <button
+    type="button"
+    class="button button--primary"
+    (click)="dialogRef.close(true)">
+    {{ data.key + '.confirm' | transloco: data.params }}
+  </button>
+  <button
+    type="button"
+    class="button confirm__cancel"
+    (click)="dialogRef.close(false)">
+    {{ data.key + '.cancel' | transloco: data.params }}
+  </button>
+</div>

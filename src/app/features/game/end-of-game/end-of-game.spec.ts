@@ -126,7 +126,11 @@ describe('EndOfGame', () => {
   });
 
   it('goes back home', () => {
-    expect(render().querySelector('.end__home')?.getAttribute('href')).toBe('/');
+    const home = [...render().querySelectorAll('a')].find(
+      (link) => link.textContent?.trim() === 'Accueil',
+    );
+
+    expect(home?.getAttribute('href')).toBe('/');
   });
 
   it('shows nothing without a game just over', () => {
