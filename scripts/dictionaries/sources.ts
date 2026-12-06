@@ -71,7 +71,8 @@ export function readScowl(dir: string, maxLevel: number): Map<string, number> {
 
 /**
  * AGID (infl.txt): inflected forms, e.g. "walk V: walked | walking | walks". A form that is also
- * an entry of its own (building, meeting) is a base form and stays.
+ * an entry of its own (building, meeting) is a base form and stays, unless AGID marks that entry
+ * as questionable ("cares V?: caressed…").
  */
 export function readInflections(path: string): Set<string> {
   const heads = new Set<string>();
@@ -81,7 +82,10 @@ export function readInflections(path: string): Set<string> {
     if (colon < 0) {
       continue;
     }
-    heads.add(line.slice(0, colon).split(' ')[0]);
+    const [head, pos] = line.slice(0, colon).split(' ');
+    if (!pos.endsWith('?')) {
+      heads.add(head);
+    }
     for (const part of line
       .slice(colon + 1)
       .replace(/\{[^}]*\}/g, '')

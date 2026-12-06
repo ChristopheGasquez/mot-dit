@@ -3,13 +3,13 @@
   "solutionsPerLength": 2000,
   "seed": 20261206,
   "fr": {
-    "minFrequency": 0,
+    "minFrequency": 0.1,
     "minPrevalence": 80,
     "solutionPos": ["NOM", "ADJ", "VER"]
   },
   "en": {
     "acceptedMaxLevel": 70,
     "solutionMaxLevel": 35,
-    "minZipf": 0
+    "minZipf": 2.5
   }
 }
