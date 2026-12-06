@@ -1,0 +1,53 @@
+{
+  "version": "2026-12-06",
+  "files": [
+    {
+      "file": "en-5.json",
+      "words": 6445,
+      "solutions": 1799,
+      "sha256": "ec826af7dd0e6d5489bff7aba488aa943a5aa5f7241030d7cb29a182db8bacff"
+    },
+    {
+      "file": "en-6.json",
+      "words": 10786,
+      "solutions": 2000,
+      "sha256": "2cdce7972884b17f7d22e2a29dec033e97c4a746a0a7fa500bbad4833af4129a"
+    },
+    {
+      "file": "en-7.json",
+      "words": 15434,
+      "solutions": 2000,
+      "sha256": "65ed71a7aa528bcc0c14fabc3c60008b552960962ce83a670a780f12e373fa54"
+    },
+    {
+      "file": "en-8.json",
+      "words": 17393,
+      "solutions": 2000,
+      "sha256": "43fcc6fdb571b5c6269048b881d2d394e4ef6d123dc8561a2f301fcd4477ebfc"
+    },
+    {
+      "file": "fr-5.json",
+      "words": 6633,
+      "solutions": 1483,
+      "sha256": "12e4aac1459be8ecc796f15b870bc05887291cc7ab8e300857dc68593df899a4"
+    },
+    {
+      "file": "fr-6.json",
+      "words": 12045,
+      "solutions": 2000,
+      "sha256": "d17fe19c28f20b053489df5047269cbccb78927ec43562c12746c320b8415718"
+    },
+    {
+      "file": "fr-7.json",
+      "words": 18123,
+      "solutions": 2000,
+      "sha256": "fcbec53339a8945ebfb8b011fa1964493a2ba783e28cfd622201b4f2a6fd7c7d"
+    },
+    {
+      "file": "fr-8.json",
+      "words": 23226,
+      "solutions": 2000,
+      "sha256": "5c29f788e397640605bee33df2c6f7b21f4f47c2fea803ea0c3ef3ea08faf96d"
+    }
+  ]
+}

@@ -3,12 +3,13 @@
 Raw sources of `scripts/dictionaries/build.ts`, downloaded once and kept locally. Everything in this
 folder but this file is ignored by git.
 
-| Source       | Version    | Downloaded | Address                                                            | Expected here                |
-| ------------ | ---------- | ---------- | ------------------------------------------------------------------ | ---------------------------- |
-| Lexique 4.00 | 4.00       | 2026-12-06 | http://www.lexique.org/databases/Lexique400/Lexique400.zip         | `Lexique400/Lexique4.tsv`    |
-| SCOWL        | 2020.12.07 | 2026-12-06 | https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz | `scowl/` (archive content)   |
-| AGID         | 2016.01.19 | 2026-12-06 | https://downloads.sourceforge.net/wordlist/agid-2016.01.19.tar.gz  | `agid/` (archive content)    |
-| wordfreq     | 3.1.1      | 2026-12-06 | https://pypi.org/project/wordfreq/                                 | `en-freq.tsv` (export below) |
+| Source       | Version        | Downloaded | Address                                                                                       | Expected here                                                                      |
+| ------------ | -------------- | ---------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Lexique 4.00 | 4.00           | 2026-12-06 | http://www.lexique.org/databases/Lexique400/Lexique400.zip                                    | `Lexique400/Lexique4.tsv`                                                          |
+| SCOWL        | 2020.12.07     | 2026-12-06 | https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz                            | `scowl/` (archive content)                                                         |
+| AGID         | 2016.01.19     | 2026-12-06 | https://downloads.sourceforge.net/wordlist/agid-2016.01.19.tar.gz                             | `agid/` (archive content)                                                          |
+| wordfreq     | 3.1.1          | 2026-12-06 | https://pypi.org/project/wordfreq/                                                            | `en-freq.tsv` (export below)                                                       |
+| LDNOOBW      | commit 5faf2ba | 2026-12-06 | https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words (`fr`, `en`) | `ldnoobw/` (copied once, normalized, into `../blacklist/`; not read by the script) |
 
 ```sh
 cd scripts/dictionaries/sources
