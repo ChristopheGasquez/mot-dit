@@ -131,6 +131,20 @@ test('G5 the clock counts only while the game shows (CA-40, CA-41)', async ({ pa
   await expect(timer).toHaveText(/^02:0[5-7]$/);
 });
 
+test('G6 the screen reader text stays off screen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.toast')).toHaveText('Pas assez de lettres');
+
+  const announcer = page.locator('.cdk-live-announcer-element');
+  await expect(announcer).toHaveText('Pas assez de lettres');
+  await expect(announcer).toHaveCSS('position', 'absolute');
+  await expect(announcer).toHaveCSS('width', '1px');
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 
