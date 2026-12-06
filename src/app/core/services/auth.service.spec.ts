@@ -172,6 +172,50 @@ describe('AuthService', () => {
     });
   });
 
+  it('builds the admin sign-in URL back to the current page', () => {
+    create();
+
+    expect(auth.loginUrl).toBe(
+      `https://admin.test/auth/login?returnUrl=${encodeURIComponent(location.href)}`,
+    );
+  });
+
+  describe('logout', () => {
+    it('forgets the account once the API has answered', () => {
+      create({ profile: 'user:A', name: 'Player A' });
+      localStorage.setItem('motdit:user:A:games', '[]');
+      auth.sessionExpired.set(true);
+      const done = vi.fn();
+
+      auth.logout().subscribe({ complete: done });
+      expect(auth.session().profile).toBe('user:A');
+
+      const req = http.expectOne(`${API}/auth/logout`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toBeNull();
+      req.flush({}, { status: 201, statusText: 'Created' });
+
+      expect(done).toHaveBeenCalled();
+      expect(auth.session()).toEqual({ profile: 'guest' });
+      expect(storedSession()).toEqual({ profile: 'guest' });
+      expect(localStorage.getItem('motdit:user:A:games')).toBeNull();
+      expect(auth.sessionExpired()).toBe(false);
+    });
+
+    it('keeps everything when the logout fails', () => {
+      create({ profile: 'user:A', name: 'Player A' });
+      localStorage.setItem('motdit:user:A:games', '[]');
+      const error = vi.fn();
+
+      auth.logout().subscribe({ error });
+      http.expectOne(`${API}/auth/logout`).flush(null, { status: 429, statusText: 'Too Many' });
+
+      expect(error).toHaveBeenCalled();
+      expect(auth.session()).toEqual({ profile: 'user:A', name: 'Player A' });
+      expect(localStorage.getItem('motdit:user:A:games')).toBe('[]');
+    });
+  });
+
   describe('denyAccess', () => {
     it('leaves a guest untouched but for the message', () => {
       create();

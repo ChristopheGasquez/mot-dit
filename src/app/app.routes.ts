@@ -1,3 +1,8 @@
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+import { Home } from './features/home/home';
+
+export const routes: Routes = [
+  { path: '', title: 'Mot Dit', component: Home },
+  { path: '**', redirectTo: '' },
+];

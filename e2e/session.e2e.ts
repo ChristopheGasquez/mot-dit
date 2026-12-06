@@ -1,4 +1,4 @@
-import { player } from './fake-api';
+import { ADMIN_URL, APP_URL, player } from './fake-api';
 import { expect, seedStorage, storedKeys, storedSession, test } from './fixtures';
 
 // No screen shows the session yet: these tests read the API calls and the device storage
@@ -101,4 +101,28 @@ test('S8 startup never waits for the session check', async ({ page, api }) => {
 
   await expect(page.locator('.app-loader')).toHaveCount(0);
   expect(api.calls).toEqual(['GET /auth/me']);
+});
+
+test('S9 sign-in link: linked-me-admin, back to the current page', async ({ page, api }) => {
+  api.user = null;
+
+  await page.goto('/');
+
+  await expect(page.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
+    'href',
+    `${ADMIN_URL}/auth/login?returnUrl=${encodeURIComponent(`${APP_URL}/`)}`,
+  );
+});
+
+test('S10 sign out: the API first, then the device forgets the account', async ({ page, api }) => {
+  await seedStorage(page, { 'motdit:user:u1:games': [] });
+  await page.goto('/');
+  await expect(page.getByText('Bonjour Player u1 !')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+
+  await expect(page.getByRole('link', { name: 'Se connecter' })).toBeVisible();
+  expect(api.calls).toEqual(['GET /auth/me', 'POST /auth/logout']);
+  expect(await storedSession(page)).toEqual({ profile: 'guest' });
+  expect(await storedKeys(page)).toEqual(['motdit:session']);
 });

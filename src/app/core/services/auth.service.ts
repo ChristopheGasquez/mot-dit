@@ -42,6 +42,22 @@ export class AuthService {
       .subscribe();
   }
 
+  /** linked-me-admin sign-in, back to the current page. */
+  get loginUrl(): string {
+    return `${this.#config.adminUrl}/auth/login?returnUrl=${encodeURIComponent(location.href)}`;
+  }
+
+  // The API response clears the cookies: the device forgets the account only after it
+  logout(): Observable<void> {
+    return this.#http.post<unknown>(`${this.#config.apiUrl}/auth/logout`, null).pipe(
+      tap(() => {
+        this.#leaveProfile();
+        this.sessionExpired.set(false);
+      }),
+      map(() => undefined),
+    );
+  }
+
   /** Account without realm:motdit: back to guest, the device keeps nothing of the account. */
   denyAccess(): void {
     this.#leaveProfile();
