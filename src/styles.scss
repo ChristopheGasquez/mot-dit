@@ -1,1 +1,14 @@
-/* You can add global styles to this file, and also import other style files */
+//// VENDORS ////
+@use '@fontsource-variable/space-grotesk';
+
+//// VARIABLES ////
+@use 'styles/variables/colors';
+@use 'styles/variables/spaces';
+@use 'styles/variables/shapes';
+@use 'styles/variables/typography';
+
+//// BASE ////
+@use 'styles/base';
+
+//// COMPONENTS ////
+@use 'styles/components/app-loader';
