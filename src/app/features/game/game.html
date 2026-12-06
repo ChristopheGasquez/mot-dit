@@ -42,12 +42,17 @@
       [evaluations]="service.evaluations()"
       [playing]="service.status() === 'playing'"
       [revealing]="service.revealing()"
-      [revealed]="service.revealed()" />
+      [revealed]="service.revealed()"
+      [shaking]="shaking()"
+      (shaken)="shaking.set(false)" />
   </main>
+  <div class="game__toast">
+    <app-toast />
+  </div>
   <app-keyboard
     [layout]="layout()"
     [states]="service.keyboard()"
     (letter)="service.typeLetter($event)"
     (delete)="service.deleteLetter()"
-    (enter)="service.submit()" />
+    (enter)="submit()" />
 }

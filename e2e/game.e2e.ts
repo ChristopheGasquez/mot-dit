@@ -72,6 +72,35 @@ test('G3 a game on the physical keyboard', async ({ page }) => {
   await expect(row(page, 1).first()).toHaveText('M');
 });
 
+test('G4 refused guesses: told, no try used (CA-10 to CA-12)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  const message = page.locator('.toast');
+
+  await page.keyboard.type('out');
+  await page.keyboard.press('Enter');
+  await expect(message).toHaveText('Pas assez de lettres');
+  await expect(message).toBeHidden();
+
+  await page.keyboard.type('ards');
+  await page.keyboard.press('Enter');
+  await expect(message).toHaveText('Mot inconnu');
+
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('e');
+  await page.keyboard.press('Enter');
+  // Input is ignored until the row has fully turned over (CA-19)
+  await expect(row(page, 0).last()).toHaveAttribute('data-state', 'absent');
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(message).toHaveText('Déjà proposé');
+
+  await expect(row(page, 1)).toHaveText([...'MOUTARDE']);
+  await expect(row(page, 2).first()).toHaveAttribute('data-state', 'locked');
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 

@@ -7,6 +7,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import fr from '../../../../public/i18n/fr.json';
 import { CurrentGame, GameStatus, LetterState } from '../../core/models/motdit.model';
 import { GameService } from '../../core/services/game.service';
+import { ToastService } from '../../core/services/toast.service';
 import { Game } from './game';
 
 const GAME: CurrentGame = {
@@ -31,6 +32,7 @@ function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
 
 describe('Game', () => {
   const game = signal<CurrentGame | null>(GAME);
+  const show = vi.fn();
   const service = {
     game,
     evaluations: signal<LetterState[][]>([]),
@@ -55,7 +57,11 @@ describe('Game', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [provideRouter([]), { provide: GameService, useValue: service }],
+      providers: [
+        provideRouter([]),
+        { provide: GameService, useValue: service },
+        { provide: ToastService, useValue: { message: signal(null), show } },
+      ],
     });
   });
 
@@ -197,5 +203,32 @@ describe('Game', () => {
     const page = render();
 
     expect(key(page, 'J').dataset['state']).toBe('correct');
+  });
+
+  it('tells a refused guess and shakes the current row (CA-10 to CA-12)', () => {
+    service.submit.mockReturnValue('unknownWord');
+    const fixture = TestBed.createComponent(Game);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    key(page, 'Entrée').click();
+    fixture.detectChanges();
+
+    expect(show).toHaveBeenCalledWith('game.messages.unknownWord');
+    expect(page.querySelectorAll('.grid__row')[0].classList).toContain('grid__row--shake');
+
+    page.querySelectorAll('.grid__row')[0].dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(page.querySelector('.grid__row--shake')).toBeNull();
+  });
+
+  it('tells nothing when the guess is played', () => {
+    service.submit.mockReturnValue(null);
+    const page = render();
+
+    key(page, 'Entrée').click();
+
+    expect(show).not.toHaveBeenCalled();
+    expect(page.querySelector('.grid__row--shake')).toBeNull();
   });
 });

@@ -43,3 +43,8 @@
   overflow-y: auto;
   padding: var(--mdt-space-4);
 }
+
+// Zero-height anchor: the message floats just above the keyboard
+.game__toast {
+  position: relative;
+}

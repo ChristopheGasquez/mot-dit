@@ -140,4 +140,46 @@ describe('Grid', () => {
 
     expect(grid.querySelector('[data-reveal]')).toBeNull();
   });
+
+  it('shakes the current row only', () => {
+    const fixture = TestBed.createComponent(Grid);
+    fixture.componentRef.setInput('game', { ...GAME, guesses: ['TABLES'], input: 'JA' });
+    fixture.componentRef.setInput('evaluations', [
+      ['absent', 'correct', 'absent', 'absent', 'absent', 'present'],
+    ]);
+    fixture.componentRef.setInput('playing', true);
+    fixture.componentRef.setInput('revealing', false);
+    fixture.componentRef.setInput('revealed', 0);
+    fixture.componentRef.setInput('shaking', true);
+    fixture.detectChanges();
+
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.grid__row')];
+    expect(rows.map((row) => row.classList.contains('grid__row--shake'))).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('tells when the row stops shaking, not when a tile stops turning', () => {
+    const fixture = TestBed.createComponent(Grid);
+    fixture.componentRef.setInput('game', GAME);
+    fixture.componentRef.setInput('evaluations', []);
+    fixture.componentRef.setInput('playing', true);
+    fixture.componentRef.setInput('revealing', false);
+    fixture.componentRef.setInput('revealed', 0);
+    fixture.detectChanges();
+    const shaken = vi.fn();
+    fixture.componentInstance.shaken.subscribe(shaken);
+    const row = (fixture.nativeElement as HTMLElement).querySelector('.grid__row') as HTMLElement;
+
+    row.querySelector('.grid__tile')?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(shaken).not.toHaveBeenCalled();
+
+    row.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(shaken).toHaveBeenCalledOnce();
+  });
 });

@@ -10,6 +10,10 @@
   gap: var(--mdt-space-2);
 }
 
+.grid__row--shake {
+  animation: grid-shake 400ms ease-in-out;
+}
+
 .grid__tile {
   display: flex;
   align-items: center;
@@ -65,5 +69,17 @@
 @keyframes grid-reveal {
   from {
     transform: rotateX(90deg);
+  }
+}
+
+@keyframes grid-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
   }
 }
