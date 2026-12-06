@@ -1,0 +1,2 @@
+# Words never drawn as solutions (they stay accepted guesses).
+# One normalized word (A to Z) per line; # starts a comment.
