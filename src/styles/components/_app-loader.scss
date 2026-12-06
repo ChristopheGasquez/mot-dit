@@ -1,0 +1,26 @@
+// Startup screen of index.html, over the app until its first page (the App removes it)
+.app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--mdt-color-bg);
+}
+
+.app-loader__logo {
+  width: min(45vw, 200px);
+  height: min(45vw, 200px);
+  animation: app-loader-pulse 0.9s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes app-loader-pulse {
+  to {
+    opacity: 0.35;
+  }
+}
