@@ -14,3 +14,11 @@ export type LetterState = 'correct' | 'present' | 'absent';
 
 /** Why a guess is refused: also the key of its message (game.messages.*). */
 export type GuessError = 'tooShort' | 'unknownWord' | 'alreadyTried';
+
+export interface DictionaryFile {
+  version: string; // changes at each generation whose words differ
+  lang: Lang;
+  wordLength: WordLength;
+  solutions: string[]; // words that can be drawn, normalized A-Z, sorted
+  extra: string[]; // other accepted guesses, solutions excluded
+}
