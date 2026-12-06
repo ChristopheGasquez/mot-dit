@@ -45,6 +45,23 @@ test('G1 a game: first letter given, typing on the virtual keyboard, a guess pla
   await expect(row(page, 1).first()).toHaveText('M');
 });
 
+test('G3 a game on the physical keyboard', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.keyboard.type('outardex'); // CA-16, CA-15
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('ControlOrMeta+a'); // CA-17
+  await page.keyboard.type('1é');
+  await expect(row(page, 0)).toHaveText([...'MOUTARD', '']);
+
+  await page.keyboard.type('e');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 0).first()).toHaveAttribute('data-state', 'correct');
+  await expect(row(page, 1).first()).toHaveText('M');
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 
