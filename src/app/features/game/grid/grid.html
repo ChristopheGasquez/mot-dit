@@ -1,0 +1,16 @@
+<div
+  class="grid"
+  role="group"
+  [attr.aria-label]="'game.a11y.grid' | transloco: { tries, length: game().wordLength }">
+  @for (row of rows(); track $index) {
+    <div class="grid__row">
+      @for (tile of row; track $index) {
+        <span
+          class="grid__tile"
+          [attr.data-state]="tile.state"
+          >{{ tile.letter }}</span
+        >
+      }
+    </div>
+  }
+</div>

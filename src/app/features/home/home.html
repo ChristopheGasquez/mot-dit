@@ -3,6 +3,12 @@
     class="home__logo"
     src="logo.svg"
     alt="Mot Dit" />
+  <button
+    type="button"
+    class="home__button"
+    (click)="play()">
+    {{ 'home.play' | transloco }}
+  </button>
   @if (auth.signedIn()) {
     <p>{{ 'home.greeting' | transloco: { name: auth.session().name } }}</p>
     @if (auth.reconnectNeeded()) {

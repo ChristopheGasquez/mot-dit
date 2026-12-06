@@ -1,0 +1,39 @@
+.keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mdt-space-2);
+  padding: var(--mdt-space-3) var(--mdt-space-2)
+    calc(var(--mdt-space-3) + env(safe-area-inset-bottom));
+  border-radius: var(--mdt-radius-window) var(--mdt-radius-window) 0 0;
+  background-color: var(--mdt-color-surface-keyboard);
+}
+
+.keyboard__row {
+  display: flex;
+  gap: var(--mdt-space-2);
+}
+
+.keyboard__key {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: var(--mdt-radius-tile);
+  background-color: var(--mdt-color-key);
+  color: var(--mdt-color-ink);
+  font: var(--mdt-font-key);
+  cursor: pointer;
+}
+
+.keyboard__key--wide {
+  flex: 1.6;
+}
+
+.keyboard__key--enter {
+  font: var(--mdt-font-body);
+  font-weight: 700;
+}
