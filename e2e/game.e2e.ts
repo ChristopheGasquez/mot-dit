@@ -197,6 +197,31 @@ test('G8 abandon: kept after second thoughts, then lost (CA-32, CA-33)', async (
   await expect(end.getByRole('img', { name: 'Le mot était MAGASINS' })).toBeVisible();
 });
 
+test('G9 the game being played comes back when the app opens again (CA-36, CA-91)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await page.keyboard.type('abc');
+
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(row(page, 0).first()).toHaveAttribute('data-state', 'correct');
+  await expect(row(page, 1)).toHaveText([...'MABC', '', '', '', '']);
+  const key = page.getByRole('group', { name: 'Clavier AZERTY' }).getByRole('button', {
+    name: 'M',
+    exact: true,
+  });
+  await expect(key).toHaveAttribute('data-state', 'correct');
+  await expect(page.getByRole('timer')).not.toHaveText('00:00');
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 

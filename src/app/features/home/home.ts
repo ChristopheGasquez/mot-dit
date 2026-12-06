@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Router } from '@angular/router';
@@ -25,9 +25,14 @@ export class Home {
   protected readonly auth = inject(AuthService);
   protected readonly online = inject(ConnectivityService).online;
   protected readonly signOutFailed = signal(false);
+  protected readonly playing = computed(() => this.#game.status() === 'playing');
 
   // Provisional defaults until the home page choices (MD-201) and the settings (MD-205)
   protected play(): void {
+    if (this.playing()) {
+      void this.#router.navigate(['/game']);
+      return;
+    }
     this.#game
       .start(this.#language.lang(), 8, true)
       .pipe(

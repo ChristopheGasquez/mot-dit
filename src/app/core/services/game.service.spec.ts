@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
-import { Session } from '../models/motdit.model';
+import { CurrentGame, Session } from '../models/motdit.model';
 import { AuthService } from './auth.service';
 import { Dictionary, DictionaryService } from './dictionary.service';
 import { GameService, REVEAL_STEP_MS } from './game.service';
@@ -464,6 +464,96 @@ describe('GameService', () => {
       service.abandon();
       expect(service.finished()?.result).toBe('won');
       expect(storage().games('guest')).toHaveLength(1);
+    });
+  });
+
+  describe('game being played', () => {
+    function saved(): CurrentGame | null {
+      return TestBed.inject(StorageService).current('guest');
+    }
+
+    it('is saved at each key, guess and pause, with the time shown', () => {
+      service.start('fr', 6, true).subscribe();
+      expect(saved()?.input).toBe('J');
+      service.resume();
+      vi.advanceTimersByTime(4000);
+
+      service.typeLetter('O');
+      expect(saved()).toMatchObject({ input: 'JO', elapsedMs: 4000 });
+
+      play('UETS');
+      expect(saved()?.guesses).toEqual(['JOUETS']);
+
+      vi.advanceTimersByTime(1000);
+      service.pause();
+      expect(saved()?.elapsedMs).toBe(4000 + REVEAL_STEP_MS * 6 + 1000);
+    });
+
+    it('is removed once the game is over', () => {
+      service.start('fr', 6, true).subscribe();
+      play('ARDIN');
+
+      expect(saved()).toBeNull();
+    });
+
+    it('is removed once the game is abandoned', () => {
+      service.start('fr', 6, true).subscribe();
+      service.abandon();
+
+      expect(saved()).toBeNull();
+    });
+
+    it('is saved in the profile of a signed-in player', () => {
+      session.set({ profile: 'user:u1', name: 'Ada' });
+      service.start('fr', 6, true).subscribe();
+
+      expect(TestBed.inject(StorageService).current('user:u1')).not.toBeNull();
+      expect(saved()).toBeNull();
+    });
+
+    it('comes back when the app opens again (CA-36)', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      play('AUNES');
+      typeWord(service, 'OU');
+      vi.advanceTimersByTime(60_000);
+      service.pause();
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: DictionaryService, useValue: { get: () => of(dictionary) } },
+          { provide: AuthService, useValue: { session } },
+        ],
+      });
+      const reopened = TestBed.inject(GameService);
+
+      expect(reopened.game()).toMatchObject({ guesses: ['JAUNES'], input: 'JOU' });
+      expect(reopened.keyboard().get('A')).toBe('correct');
+      expect(reopened.elapsedMs()).toBe(REVEAL_STEP_MS * 6 + 60_000);
+      expect(reopened.revealing()).toBe(false);
+
+      typeWord(reopened, 'ETX');
+      expect(reopened.submit()).toBe('unknownWord');
+      reopened.deleteLetter();
+      reopened.typeLetter('S');
+      expect(reopened.submit()).toBeNull();
+    });
+
+    it('keeps the game when its dictionary cannot be loaded', () => {
+      service.start('fr', 6, true).subscribe();
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: DictionaryService, useValue: { get: () => throwError(() => new Error('x')) } },
+          { provide: AuthService, useValue: { session } },
+        ],
+      });
+      const reopened = TestBed.inject(GameService);
+
+      expect(reopened.game()?.input).toBe('J');
+      expect(reopened.submit()).toBeNull();
     });
   });
 });
