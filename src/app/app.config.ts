@@ -1,7 +1,39 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  isDevMode,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
+import { provideHttpClient, withFetch } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
+import { provideTransloco, TranslocoConfig } from '@jsverse/transloco';
+
 import { routes } from './app.routes';
+import { LanguageService } from './core/services/language.service';
+import { TranslocoHttpLoader } from './core/services/transloco-loader.service';
+
+export const i18nConfig: Partial<TranslocoConfig> = {
+  availableLangs: ['fr', 'en'],
+  // LanguageService sets the active language at startup
+  defaultLang: 'fr',
+  fallbackLang: 'fr',
+  // Texts already shown follow a change of language
+  reRenderOnLangChange: true,
+  prodMode: !isDevMode(),
+};
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideBrowserGlobalErrorListeners(), provideRouter(routes)],
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(routes),
+    provideHttpClient(withFetch()),
+    provideTransloco({
+      config: i18nConfig,
+      loader: TranslocoHttpLoader,
+    }),
+    provideAppInitializer(() => {
+      inject(LanguageService);
+    }),
+  ],
 };
