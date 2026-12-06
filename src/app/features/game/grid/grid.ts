@@ -1,4 +1,12 @@
-import { Component, computed, input, output } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChildren,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { MOTDIT } from '../../../core/models/motdit.constants';
@@ -28,6 +36,11 @@ export class Grid {
   /** The current row has stopped shaking. */
   readonly shaken = output();
 
+  // Signal queries cannot be ES private
+  private readonly rowElements = viewChildren<ElementRef<HTMLElement>>('row');
+  // Changes at each guess only, not at each key
+  readonly #currentRow = computed(() => this.game().guesses.length);
+
   protected readonly tries = MOTDIT.MAX_TRIES;
 
   protected readonly rows = computed(() => {
@@ -44,7 +57,7 @@ export class Grid {
         );
       }
       if (row === game.guesses.length && this.playing()) {
-        return this.#currentRow(game.input, game.wordLength);
+        return this.#rowOfInput(game.input, game.wordLength);
       }
       // Rows not played yet show the locked first letter (CA-13)
       return Array.from({ length: game.wordLength }, (_, i) =>
@@ -55,7 +68,15 @@ export class Grid {
     });
   });
 
-  #currentRow(input: string, wordLength: number): Tile[] {
+  constructor() {
+    // On a short screen the grid scrolls: the current row comes back into view after each guess
+    // (CA-121)
+    afterRenderEffect(() => {
+      this.rowElements()[this.#currentRow()]?.nativeElement.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  #rowOfInput(input: string, wordLength: number): Tile[] {
     return Array.from({ length: wordLength }, (_, i) =>
       i < input.length
         ? { letter: input[i], state: 'typed' }

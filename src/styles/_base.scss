@@ -4,7 +4,8 @@ html {
 
 body {
   margin: 0;
-  background-color: var(--mdt-color-bg);
+  // Around the 520 px column of wide screens; phones only see the column
+  background-color: var(--mdt-color-bg-overlay);
   color: var(--mdt-color-ink);
   font: var(--mdt-font-body);
 }

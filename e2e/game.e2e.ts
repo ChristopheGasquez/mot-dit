@@ -8,7 +8,7 @@ const DICTIONARY = {
   lang: 'fr',
   wordLength: 8,
   solutions: ['MAGASINS'],
-  extra: ['MOUTARDE'],
+  extra: ['MOUTARDE', 'MARCHAND', 'MONTAGNE', 'MOULINET', 'MINISTRE'],
 };
 
 function row(page: Page, index: number) {
@@ -220,6 +220,64 @@ test('G9 the game being played comes back when the app opens again (CA-36, CA-91
   });
   await expect(key).toHaveAttribute('data-state', 'correct');
   await expect(page.getByRole('timer')).not.toHaveText('00:00');
+});
+
+test('G10 a 320 px wide screen: the 8-letter grid and the keyboard fit (CA-120)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const lastTile = await row(page, 0).last().boundingBox();
+  const enter = await page.getByRole('button', { name: 'Entrée' }).boundingBox();
+  expect((lastTile?.x ?? 0) + (lastTile?.width ?? 0)).toBeLessThanOrEqual(320);
+  expect((enter?.x ?? 0) + (enter?.width ?? 0)).toBeLessThanOrEqual(320);
+});
+
+test('G11 a short screen: the keyboard stays at the bottom, the current row in view (CA-121)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  for (const word of ['outarde', 'archand', 'ontagne', 'oulinet', 'inistre']) {
+    await page.keyboard.type(word);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+    await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  }
+
+  // The screen is short enough for the grid to scroll
+  const scrolls = await page
+    .locator('.game__board')
+    .evaluate((board) => board.scrollHeight > board.clientHeight);
+  expect(scrolls).toBe(true);
+  const keyboard = await page.locator('.keyboard').boundingBox();
+  expect(Math.round((keyboard?.y ?? 0) + (keyboard?.height ?? 0))).toBe(480);
+  const board = await page.locator('.game__board').boundingBox();
+  const current = await page.locator('.grid__row').nth(5).boundingBox();
+  expect(current?.y ?? 0).toBeGreaterThanOrEqual(board?.y ?? 0);
+  expect((current?.y ?? 0) + (current?.height ?? 0)).toBeLessThanOrEqual(
+    (board?.y ?? 0) + (board?.height ?? 0),
+  );
+});
+
+test('G12 a wide screen: the game stands in a centered 520 px column (CA-122)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  const column = await page.locator('app-game').boundingBox();
+  expect(column?.width).toBe(520);
+  expect(column?.x).toBe((1280 - 520) / 2);
 });
 
 test('G2 /game without a game goes back home', async ({ page }) => {
