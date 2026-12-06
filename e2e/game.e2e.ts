@@ -41,8 +41,18 @@ test('G1 a game: first letter given, typing on the virtual keyboard, a guess pla
   await expect(row(page, 0)).toHaveText([...'MOUTARDE']); // CA-15
 
   await keyboard.getByRole('button', { name: 'Entrée' }).click();
+  await keyboard.getByRole('button', { name: 'S', exact: true }).click(); // CA-19
   await expect(row(page, 0).first()).toHaveAttribute('data-state', 'correct');
+  await expect(row(page, 0).last()).toHaveAttribute('data-state', 'absent');
   await expect(row(page, 1).first()).toHaveText('M');
+  await expect(row(page, 1).nth(1)).toHaveText('');
+
+  // CA-07: the keys take their colors once the row has turned over
+  const key = (name: string) => keyboard.getByRole('button', { name, exact: true });
+  await expect(key('M')).toHaveAttribute('data-state', 'correct');
+  await expect(key('A')).toHaveAttribute('data-state', 'present');
+  await expect(key('O')).toHaveAttribute('data-state', 'absent');
+  await expect(key('R')).toHaveAttribute('data-state', 'absent');
 });
 
 test('G3 a game on the physical keyboard', async ({ page }) => {

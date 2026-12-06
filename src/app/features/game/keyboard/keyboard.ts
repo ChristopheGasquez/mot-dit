@@ -1,6 +1,8 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { LetterState } from '../../../core/models/motdit.model';
+
 export type KeyboardLayout = 'azerty' | 'qwerty';
 
 const ROWS: Record<KeyboardLayout, string[]> = {
@@ -16,6 +18,7 @@ const ROWS: Record<KeyboardLayout, string[]> = {
 })
 export class Keyboard {
   readonly layout = input.required<KeyboardLayout>();
+  readonly states = input.required<ReadonlyMap<string, LetterState>>();
   readonly letter = output<string>();
   readonly delete = output();
   readonly enter = output();

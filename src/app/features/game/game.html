@@ -40,10 +40,13 @@
     <app-grid
       [game]="game"
       [evaluations]="service.evaluations()"
-      [playing]="service.status() === 'playing'" />
+      [playing]="service.status() === 'playing'"
+      [revealing]="service.revealing()"
+      [revealed]="service.revealed()" />
   </main>
   <app-keyboard
     [layout]="layout()"
+    [states]="service.keyboard()"
     (letter)="service.typeLetter($event)"
     (delete)="service.deleteLetter()"
     (enter)="service.submit()" />

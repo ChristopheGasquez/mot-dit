@@ -23,6 +23,11 @@
   color: var(--mdt-color-ink);
   font: var(--mdt-font-tile);
 
+  // Same duration as REVEAL_STEP_MS
+  &[data-reveal] {
+    animation: grid-reveal 300ms ease-out;
+  }
+
   &[data-state='typed'] {
     border-color: var(--mdt-color-muted);
   }
@@ -54,5 +59,11 @@
     border-color: transparent;
     background-color: var(--mdt-color-absent);
     color: var(--mdt-color-on-absent);
+  }
+}
+
+@keyframes grid-reveal {
+  from {
+    transform: rotateX(90deg);
   }
 }

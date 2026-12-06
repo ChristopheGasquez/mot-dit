@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
 import fr from '../../../../../public/i18n/fr.json';
+import { LetterState } from '../../../core/models/motdit.model';
 import { Keyboard, KeyboardLayout } from './keyboard';
 
 describe('Keyboard', () => {
@@ -20,9 +21,13 @@ describe('Keyboard', () => {
     });
   });
 
-  function render(layout: KeyboardLayout): HTMLElement {
+  function render(
+    layout: KeyboardLayout,
+    states: ReadonlyMap<string, LetterState> = new Map(),
+  ): HTMLElement {
     fixture = TestBed.createComponent(Keyboard);
     fixture.componentRef.setInput('layout', layout);
+    fixture.componentRef.setInput('states', states);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -76,5 +81,21 @@ describe('Keyboard', () => {
     key(keyboard, 'Entrée').click();
 
     expect(pressed).toEqual(['Z', 'delete', 'enter']);
+  });
+
+  it('colors each key with the state of its letter (CA-05)', () => {
+    const keyboard = render(
+      'azerty',
+      new Map<string, LetterState>([
+        ['M', 'correct'],
+        ['A', 'present'],
+        ['O', 'absent'],
+      ]),
+    );
+
+    expect(key(keyboard, 'M').dataset['state']).toBe('correct');
+    expect(key(keyboard, 'A').dataset['state']).toBe('present');
+    expect(key(keyboard, 'O').dataset['state']).toBe('absent');
+    expect(key(keyboard, 'Z').hasAttribute('data-state')).toBe(false);
   });
 });

@@ -34,11 +34,14 @@ describe('Grid', () => {
     game: Partial<CurrentGame>,
     evaluations: LetterState[][] = [],
     playing = true,
+    reveal = { revealing: false, revealed: 0 },
   ): HTMLElement {
     const fixture = TestBed.createComponent(Grid);
     fixture.componentRef.setInput('game', { ...GAME, ...game });
     fixture.componentRef.setInput('evaluations', evaluations);
     fixture.componentRef.setInput('playing', playing);
+    fixture.componentRef.setInput('revealing', reveal.revealing);
+    fixture.componentRef.setInput('revealed', reveal.revealed);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -106,5 +109,35 @@ describe('Grid', () => {
 
     expect(rows(grid)[1][0]).toBe('J:locked');
     expect(rows(grid)[1][1]).toBe(':empty');
+  });
+
+  it('turns the last guess over tile by tile while revealing (CA-07)', () => {
+    const grid = render(
+      { guesses: ['TABLES'] },
+      [['absent', 'correct', 'absent', 'absent', 'absent', 'present']],
+      true,
+      { revealing: true, revealed: 2 },
+    );
+
+    expect(rows(grid)[0]).toEqual([
+      'T:absent',
+      'A:correct',
+      'B:typed',
+      'L:typed',
+      'E:typed',
+      'S:typed',
+    ]);
+    const turned = [...grid.querySelectorAll<HTMLElement>('.grid__row')[0].children].map((tile) =>
+      tile.hasAttribute('data-reveal'),
+    );
+    expect(turned).toEqual([true, true, false, false, false, false]);
+  });
+
+  it('animates no tile outside a reveal', () => {
+    const grid = render({ guesses: ['TABLES'] }, [
+      ['absent', 'correct', 'absent', 'absent', 'absent', 'present'],
+    ]);
+
+    expect(grid.querySelector('[data-reveal]')).toBeNull();
   });
 });
