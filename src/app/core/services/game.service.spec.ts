@@ -1,8 +1,12 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
+import { Session } from '../models/motdit.model';
+import { AuthService } from './auth.service';
 import { Dictionary, DictionaryService } from './dictionary.service';
 import { GameService, REVEAL_STEP_MS } from './game.service';
+import { StorageService } from './storage.service';
 
 // A single solution makes the draw deterministic
 const dictionary: Dictionary = {
@@ -24,6 +28,7 @@ function typeWord(service: GameService, letters: string): void {
 }
 
 describe('GameService', () => {
+  const session = signal<Session>({ profile: 'guest' });
   let service: GameService;
 
   /** Types the letters, plays the row and waits for the end of its reveal. */
@@ -35,13 +40,21 @@ describe('GameService', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    localStorage.clear();
+    session.set({ profile: 'guest' });
     TestBed.configureTestingModule({
-      providers: [{ provide: DictionaryService, useValue: { get: () => of(dictionary) } }],
+      providers: [
+        { provide: DictionaryService, useValue: { get: () => of(dictionary) } },
+        { provide: AuthService, useValue: { session } },
+      ],
     });
     service = TestBed.inject(GameService);
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
 
   it('has no game before the first start', () => {
     expect(service.game()).toBeNull();
@@ -296,6 +309,95 @@ describe('GameService', () => {
       service.start('fr', 6, true).subscribe();
 
       expect(service.elapsedMs()).toBe(0);
+    });
+  });
+
+  describe('end of the game', () => {
+    function storage(): StorageService {
+      return TestBed.inject(StorageService);
+    }
+
+    it('keeps a game won and marks its word as played', () => {
+      vi.setSystemTime(new Date('2026-12-06T10:00:00.000Z'));
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      vi.advanceTimersByTime(72_600);
+      play('OUETS');
+      expect(storage().games('guest')).toEqual([]);
+
+      play('ARDIN');
+
+      const finished = {
+        id: service.game()?.id,
+        lang: 'fr',
+        wordLength: 6,
+        word: 'JARDIN',
+        result: 'won',
+        guesses: ['JOUETS', 'JARDIN'],
+        firstLetterGiven: true,
+        durationSeconds: 74,
+        score: 600 + 200 + 226,
+        scoreVersion: 1,
+        fromGuest: true,
+        playedAt: expect.stringMatching(/^2026-12-06T10:01:1/),
+      };
+      expect(service.finished()).toEqual(finished);
+      expect(storage().games('guest')).toEqual([finished]);
+      expect(storage().played('guest')).toEqual({ 'fr-6': { resetAt: null, words: ['JARDIN'] } });
+    });
+
+    it('keeps a game lost with a score of 0', () => {
+      service.start('fr', 6, true).subscribe();
+      ['OUETS', 'AUNES', 'UMEAU', 'OUEUR', 'ETONS', 'UPONS'].forEach(play);
+
+      expect(service.finished()).toMatchObject({ result: 'lost', score: 0 });
+      expect(storage().played('guest')['fr-6']?.words).toEqual(['JARDIN']);
+    });
+
+    it('keeps the games of a signed-in player in their profile', () => {
+      session.set({ profile: 'user:u1', name: 'Ada' });
+      service.start('fr', 6, true).subscribe();
+      play('ARDIN');
+
+      expect(storage().games('user:u1')).toHaveLength(1);
+      expect(storage().games('user:u1')[0].fromGuest).toBe(false);
+      expect(storage().games('guest')).toEqual([]);
+    });
+
+    it('forgets the game just over when a new one starts', () => {
+      service.start('fr', 6, true).subscribe();
+      play('ARDIN');
+
+      service.start('fr', 6, true).subscribe();
+
+      expect(service.finished()).toBeNull();
+    });
+
+    it('draws a word not played yet', () => {
+      vi.spyOn(TestBed.inject(DictionaryService), 'get').mockReturnValue(
+        of({ ...dictionary, solutions: ['JARDIN', 'JOUETS'] }),
+      );
+      storage().savePlayed('guest', { 'fr-6': { resetAt: null, words: ['JARDIN'] } });
+
+      service.start('fr', 6, true).subscribe();
+
+      expect(service.game()?.word).toBe('JOUETS');
+    });
+
+    it('starts a new cycle once every word has been played (CA-54)', () => {
+      vi.setSystemTime(new Date('2026-12-06T10:00:00.000Z'));
+      storage().savePlayed('guest', {
+        'fr-6': { resetAt: null, words: ['JARDIN'] },
+        'en-5': { resetAt: null, words: ['HEART'] },
+      });
+
+      service.start('fr', 6, true).subscribe();
+
+      expect(service.game()?.word).toBe('JARDIN');
+      expect(storage().played('guest')).toEqual({
+        'fr-6': { resetAt: '2026-12-06T10:00:00.000Z', words: [] },
+        'en-5': { resetAt: null, words: ['HEART'] },
+      });
     });
   });
 });

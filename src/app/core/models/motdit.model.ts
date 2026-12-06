@@ -35,3 +35,26 @@ export interface CurrentGame {
 }
 
 export type GameStatus = 'playing' | 'won' | 'lost';
+
+export type GameResult = 'won' | 'lost' | 'abandoned';
+
+/** Same shape as MotditGameDto in the API contract. */
+export interface FinishedGame {
+  id: string;
+  lang: Lang;
+  wordLength: WordLength;
+  word: string;
+  result: GameResult;
+  guesses: string[];
+  firstLetterGiven: boolean;
+  durationSeconds: number;
+  score: number;
+  scoreVersion: number;
+  fromGuest: boolean;
+  playedAt: string; // ISO 8601, UTC
+}
+
+export type Combo = `${Lang}-${WordLength}`;
+
+/** Words played since the last reset, per language and length. */
+export type Played = Partial<Record<Combo, { resetAt: string | null; words: string[] }>>;
