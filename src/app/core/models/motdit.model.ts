@@ -22,3 +22,16 @@ export interface DictionaryFile {
   solutions: string[]; // words that can be drawn, normalized A-Z, sorted
   extra: string[]; // other accepted guesses, solutions excluded
 }
+
+export interface CurrentGame {
+  id: string; // UUID, created at launch
+  lang: Lang;
+  wordLength: WordLength;
+  word: string;
+  firstLetterGiven: boolean;
+  guesses: string[];
+  input: string; // letters of the current row, the locked first letter included
+  elapsedMs: number; // displayed time at the last save; the running clock is not stored
+}
+
+export type GameStatus = 'playing' | 'won' | 'lost';
