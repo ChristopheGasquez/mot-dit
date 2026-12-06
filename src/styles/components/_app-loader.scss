@@ -10,8 +10,8 @@
 }
 
 .app-loader__logo {
-  width: 96px;
-  height: 96px;
+  width: min(45vw, 200px);
+  height: min(45vw, 200px);
   animation: app-loader-pulse 0.9s ease-in-out infinite alternate;
 
   @media (prefers-reduced-motion: reduce) {
