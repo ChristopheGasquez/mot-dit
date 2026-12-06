@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 
-import { FinishedGame, Played, Profile, Session } from '../models/motdit.model';
+import { CurrentGame, FinishedGame, Played, Profile, Session } from '../models/motdit.model';
 
 const SESSION_KEY = 'motdit:session';
 const GUEST: Session = { profile: 'guest' };
@@ -15,6 +15,22 @@ export class StorageService {
 
   saveSession(session: Session): void {
     this.#write(SESSION_KEY, session);
+  }
+
+  current(profile: Profile): CurrentGame | null {
+    return this.#read<CurrentGame>(`motdit:${profile}:current`);
+  }
+
+  saveCurrent(profile: Profile, game: CurrentGame): void {
+    this.#write(`motdit:${profile}:current`, game);
+  }
+
+  removeCurrent(profile: Profile): void {
+    try {
+      localStorage.removeItem(`motdit:${profile}:current`);
+    } catch {
+      // Blocked storage: nothing was kept
+    }
   }
 
   games(profile: Profile): FinishedGame[] {

@@ -117,6 +117,44 @@ describe('StorageService', () => {
     });
   });
 
+  describe('game being played', () => {
+    const GAME = {
+      id: 'g1',
+      lang: 'fr' as const,
+      wordLength: 5 as const,
+      word: 'COEUR',
+      firstLetterGiven: true,
+      guesses: [],
+      input: 'CA',
+      elapsedMs: 4000,
+    };
+
+    it('reads the game it saved, per profile, until removed', () => {
+      expect(storage.current('guest')).toBeNull();
+
+      storage.saveCurrent('guest', GAME);
+      expect(storage.current('guest')).toEqual(GAME);
+      expect(storage.current('user:1')).toBeNull();
+
+      storage.removeCurrent('guest');
+      expect(storage.current('guest')).toBeNull();
+    });
+
+    it('reads a corrupted game as none', () => {
+      localStorage.setItem('motdit:guest:current', '{not json');
+
+      expect(storage.current('guest')).toBeNull();
+    });
+
+    it('keeps going when the storage is blocked', () => {
+      vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+
+      expect(() => storage.removeCurrent('guest')).not.toThrow();
+    });
+  });
+
   describe('played words', () => {
     it('has none at first', () => {
       expect(storage.played('guest')).toEqual({});

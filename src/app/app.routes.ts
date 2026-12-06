@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { gameEndGuard, gameGuard } from './core/guards/game.guard';
+import { startGuard } from './core/guards/start.guard';
 import { Game } from './features/game/game';
 import { Home } from './features/home/home';
 import { RoutedDialog } from './shared/components/routed-dialog/routed-dialog';
@@ -14,7 +15,7 @@ const endOfGameConfig = {
 };
 
 export const routes: Routes = [
-  { path: '', title: 'Mot Dit', component: Home },
+  { path: '', title: 'Mot Dit', component: Home, canActivate: [startGuard] },
   {
     path: 'game',
     title: 'Mot Dit',

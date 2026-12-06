@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
 
 import fr from '../../../../public/i18n/fr.json';
-import { Session } from '../../core/models/motdit.model';
+import { GameStatus, Session } from '../../core/models/motdit.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
@@ -22,6 +22,7 @@ describe('Home', () => {
   const online = signal(true);
   const logout = vi.fn();
   const start = vi.fn();
+  const status = signal<GameStatus | null>(null);
   let fixture: ComponentFixture<Home>;
 
   function render(): HTMLElement {
@@ -47,6 +48,7 @@ describe('Home', () => {
     online.set(true);
     logout.mockReset();
     start.mockReset();
+    status.set(null);
     TestBed.configureTestingModule({
       imports: [
         Home,
@@ -69,7 +71,7 @@ describe('Home', () => {
           },
         },
         { provide: ConnectivityService, useValue: { online } },
-        { provide: GameService, useValue: { start } },
+        { provide: GameService, useValue: { start, status } },
         { provide: LanguageService, useValue: { lang: signal('fr') } },
         provideRouter([]),
       ],
@@ -84,6 +86,18 @@ describe('Home', () => {
     button(page, 'Jouer')?.click();
 
     expect(start).toHaveBeenCalledWith('fr', 8, true);
+    expect(navigate).toHaveBeenCalledWith(['/game']);
+  });
+
+  it('resumes the game being played instead of starting one (CA-37)', () => {
+    status.set('playing');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const page = render();
+
+    expect(button(page, 'Jouer')).toBeUndefined();
+    button(page, 'Reprendre')?.click();
+
+    expect(start).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/game']);
   });
 

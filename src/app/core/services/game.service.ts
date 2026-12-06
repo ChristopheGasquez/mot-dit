@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { EMPTY, map, Observable, Subscription, take, tap, timer } from 'rxjs';
+import { catchError, EMPTY, map, Observable, Subscription, take, tap, timer } from 'rxjs';
 
 import { MOTDIT } from '../models/motdit.constants';
 import {
@@ -10,6 +10,7 @@ import {
   GameStatus,
   GuessError,
   Lang,
+  Profile,
   WordLength,
 } from '../models/motdit.model';
 import { evaluate } from '../motdit/evaluate';
@@ -77,6 +78,22 @@ export class GameService {
     return game.guesses.length === MOTDIT.MAX_TRIES ? 'lost' : 'playing';
   });
 
+  constructor() {
+    // The game being played survives a closed app or a reload (CA-36)
+    const saved = this.#storage.current(this.#profile());
+    if (saved) {
+      this.#game.set(saved);
+      // Needed for the next guesses; already on the device (service worker)
+      this.#dictionaries
+        .get(saved.lang, saved.wordLength)
+        .pipe(
+          tap((dictionary) => (this.#dictionary ??= dictionary)),
+          catchError(() => EMPTY),
+        )
+        .subscribe();
+    }
+  }
+
   start(lang: Lang, wordLength: WordLength, firstLetterGiven: boolean): Observable<void> {
     return this.#dictionaries.get(lang, wordLength).pipe(
       map((dictionary) => {
@@ -87,7 +104,7 @@ export class GameService {
         this.#since = null;
         this.#finished.set(null);
         const word = this.#draw(lang, wordLength, dictionary.solutions);
-        this.#game.set({
+        this.#update({
           id: crypto.randomUUID(),
           lang,
           wordLength,
@@ -119,7 +136,7 @@ export class GameService {
     if (!this.#accepts(game) || game.input.length === game.wordLength) {
       return;
     }
-    this.#game.set({ ...game, input: game.input + letter });
+    this.#update({ ...game, input: game.input + letter });
   }
 
   /** Removes the last letter typed, never the locked first letter (CA-14). */
@@ -128,7 +145,7 @@ export class GameService {
     if (!this.#accepts(game) || game.input.length <= this.#lockedLength(game)) {
       return;
     }
-    this.#game.set({ ...game, input: game.input.slice(0, -1) });
+    this.#update({ ...game, input: game.input.slice(0, -1) });
   }
 
   /** Plays the current row: the reason it is refused, or null when it is played. */
@@ -144,7 +161,7 @@ export class GameService {
         guesses: [...game.guesses, game.input],
         input: game.word.slice(0, this.#lockedLength(game)),
       };
-      this.#game.set(next);
+      this.#update(next);
       const status = this.status();
       if (status === 'won' || status === 'lost') {
         this.pause();
@@ -182,14 +199,15 @@ export class GameService {
   pause(): void {
     const game = this.#game();
     if (game && this.#since !== null) {
-      this.#game.set({ ...game, elapsedMs: this.elapsedMs() });
+      const elapsedMs = this.elapsedMs();
       this.#since = null;
+      this.#update({ ...game, elapsedMs });
     }
   }
 
   // Words played are left out; once all are, the cycle starts again without a word (CA-54)
   #draw(lang: Lang, wordLength: WordLength, solutions: readonly string[]): string {
-    const profile = this.#auth.session().profile;
+    const profile = this.#profile();
     const played = this.#storage.played(profile);
     const combo: Combo = `${lang}-${wordLength}`;
     const { word, cycleEnded } = pickWord(solutions, new Set(played[combo]?.words), Math.random);
@@ -203,7 +221,7 @@ export class GameService {
 
   /** A word is played once revealed: the game joins the games and its word the played ones. */
   #finish(game: CurrentGame, result: GameResult): void {
-    const profile = this.#auth.session().profile;
+    const profile = this.#profile();
     const durationSeconds = Math.min(
       Math.floor(game.elapsedMs / 1000),
       MOTDIT.DURATION_SECONDS_MAX,
@@ -223,6 +241,7 @@ export class GameService {
       playedAt: new Date().toISOString(),
     };
     this.#storage.addGame(profile, finished);
+    this.#storage.removeCurrent(profile);
     const played = this.#storage.played(profile);
     const combo: Combo = `${game.lang}-${game.wordLength}`;
     const current = played[combo] ?? { resetAt: null, words: [] };
@@ -249,6 +268,17 @@ export class GameService {
 
   #accepts(game: CurrentGame | null): game is CurrentGame {
     return !!game && this.status() === 'playing' && !this.#revealing();
+  }
+
+  /** Every change of the game is saved at once: a key typed then the app closed is kept. */
+  #update(game: CurrentGame): void {
+    this.#game.set(game);
+    // The displayed time, so that a game killed without pagehide resumes close to it
+    this.#storage.saveCurrent(this.#profile(), { ...game, elapsedMs: this.elapsedMs() });
+  }
+
+  #profile(): Profile {
+    return this.#auth.session().profile;
   }
 
   #lockedLength(game: CurrentGame): number {

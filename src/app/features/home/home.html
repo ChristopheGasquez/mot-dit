@@ -7,7 +7,7 @@
     type="button"
     class="home__button"
     (click)="play()">
-    {{ 'home.play' | transloco }}
+    {{ (playing() ? 'home.resume' : 'home.play') | transloco }}
   </button>
   @if (auth.signedIn()) {
     <p>{{ 'home.greeting' | transloco: { name: auth.session().name } }}</p>
