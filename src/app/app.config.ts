@@ -12,6 +12,7 @@ import { provideTransloco, TranslocoConfig } from '@jsverse/transloco';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AppConfigService } from './core/services/app-config.service';
+import { AuthService } from './core/services/auth.service';
 import { LanguageService } from './core/services/language.service';
 import { TranslocoHttpLoader } from './core/services/transloco-loader.service';
 
@@ -37,6 +38,12 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(LanguageService);
     }),
-    provideAppInitializer(() => inject(AppConfigService).load()),
+    provideAppInitializer(() => {
+      const auth = inject(AuthService);
+      // Rendering waits for the config, never for the session check
+      return inject(AppConfigService)
+        .load()
+        .then(() => auth.checkSession());
+    }),
   ],
 };

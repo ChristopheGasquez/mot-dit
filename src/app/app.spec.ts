@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ApplicationInitStatus, Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationCancel, provideRouter, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -32,6 +32,27 @@ describe('App', () => {
     TestBed.createComponent(App);
     // jsdom reports en-US
     expect(document.documentElement.lang).toBe('en');
+  });
+});
+
+describe('App startup', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('checks the session once the config is loaded, without waiting for the answer', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      String(input).endsWith('/auth/me')
+        ? new Promise<Response>(() => undefined) // the API never answers
+        : Promise.resolve(
+            new Response(
+              JSON.stringify({ apiUrl: 'https://api.test', adminUrl: 'https://admin.test' }),
+            ),
+          ),
+    );
+    TestBed.configureTestingModule({ providers: appConfig.providers });
+
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+
+    expect(fetch).toHaveBeenCalledWith('https://api.test/auth/me', expect.anything());
   });
 });
 
