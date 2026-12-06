@@ -3,9 +3,12 @@
   flex-direction: column;
   align-items: center;
   gap: var(--mdt-space-4);
+  box-sizing: border-box;
+  min-height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
   padding: var(--mdt-space-6) var(--mdt-space-5);
+  background-color: var(--mdt-color-bg);
   text-align: center;
 }
 

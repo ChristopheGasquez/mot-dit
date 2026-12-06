@@ -54,6 +54,8 @@ describe('Game', () => {
   };
 
   beforeEach(() => {
+    // Not implemented by jsdom, called by the grid
+    Element.prototype.scrollIntoView = vi.fn();
     game.set(GAME);
     service.revealing.set(false);
     service.finished.set(null);

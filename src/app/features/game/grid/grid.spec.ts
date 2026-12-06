@@ -17,7 +17,12 @@ const GAME: CurrentGame = {
 };
 
 describe('Grid', () => {
+  // Not implemented by jsdom
+  const scrollIntoView = vi.fn();
+
   beforeEach(() => {
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
     TestBed.configureTestingModule({
       imports: [
         Grid,
@@ -181,5 +186,43 @@ describe('Grid', () => {
 
     row.dispatchEvent(new Event('animationend', { bubbles: true }));
     expect(shaken).toHaveBeenCalledOnce();
+  });
+
+  describe('size and scroll', () => {
+    function create(game: Partial<CurrentGame>) {
+      const fixture = TestBed.createComponent(Grid);
+      fixture.componentRef.setInput('game', { ...GAME, ...game });
+      fixture.componentRef.setInput('evaluations', []);
+      fixture.componentRef.setInput('playing', true);
+      fixture.componentRef.setInput('revealing', false);
+      fixture.componentRef.setInput('revealed', 0);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('gives the word length to the style sheet, for the size of the tiles (CA-120)', () => {
+      const grid = create({}).nativeElement.querySelector('.grid') as HTMLElement;
+
+      expect(grid.style.getPropertyValue('--length')).toBe('6');
+    });
+
+    it('brings the current row back into view after each guess (CA-121)', () => {
+      const fixture = create({});
+      scrollIntoView.mockClear();
+
+      fixture.componentRef.setInput('game', { ...GAME, input: 'JA' });
+      fixture.detectChanges();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+
+      fixture.componentRef.setInput('game', { ...GAME, guesses: ['JOUETS'], input: 'J' });
+      fixture.componentRef.setInput('evaluations', [Array(6).fill('absent')]);
+      fixture.detectChanges();
+
+      expect(scrollIntoView).toHaveBeenCalledOnce();
+      expect(scrollIntoView.mock.contexts[0]).toBe(
+        fixture.nativeElement.querySelectorAll('.grid__row')[1],
+      );
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    });
   });
 });

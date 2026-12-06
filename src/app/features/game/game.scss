@@ -1,10 +1,12 @@
-// Mobile first: the keyboard stays at the bottom, only the grid scrolls (sizes: MD-113)
+// Mobile first: the keyboard stays at the bottom, only the grid scrolls; one 520 px column on
+// wider screens (CA-122)
 :host {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
+  background-color: var(--mdt-color-bg);
 }
 
 .game__header {
