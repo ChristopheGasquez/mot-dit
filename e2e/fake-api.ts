@@ -105,6 +105,9 @@ export class FakeApi {
         }
         this.accessExpired = false;
         return [200, {}];
+      case 'POST /auth/logout':
+        this.user = null;
+        return [201, { message: 'Logged out', code: 'auth.logout.success' }];
       default:
         return [404, { message: 'Not Found' }];
     }
