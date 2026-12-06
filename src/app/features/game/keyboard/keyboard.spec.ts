@@ -1,0 +1,80 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+
+import fr from '../../../../../public/i18n/fr.json';
+import { Keyboard, KeyboardLayout } from './keyboard';
+
+describe('Keyboard', () => {
+  let fixture: ComponentFixture<Keyboard>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [
+        Keyboard,
+        TranslocoTestingModule.forRoot({
+          langs: { fr },
+          translocoConfig: { availableLangs: ['fr'], defaultLang: 'fr' },
+          preloadLangs: true,
+        }),
+      ],
+    });
+  });
+
+  function render(layout: KeyboardLayout): HTMLElement {
+    fixture = TestBed.createComponent(Keyboard);
+    fixture.componentRef.setInput('layout', layout);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  /** Each row as the names of its keys. */
+  function rows(keyboard: HTMLElement): string[] {
+    return [...keyboard.querySelectorAll('.keyboard__row')].map((row) =>
+      [...row.querySelectorAll('button')]
+        .map((key) => key.getAttribute('aria-label') ?? key.textContent?.trim())
+        .join(' '),
+    );
+  }
+
+  function key(keyboard: HTMLElement, name: string): HTMLButtonElement {
+    return [...keyboard.querySelectorAll('button')].find(
+      (button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name,
+    ) as HTMLButtonElement;
+  }
+
+  it('lays out AZERTY, Delete at bottom left and Enter at bottom right', () => {
+    const keyboard = render('azerty');
+
+    expect(rows(keyboard)).toEqual([
+      'A Z E R T Y U I O P',
+      'Q S D F G H J K L M',
+      'Effacer W X C V B N Entrée',
+    ]);
+    expect(keyboard.querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier AZERTY');
+  });
+
+  it('lays out QWERTY', () => {
+    const keyboard = render('qwerty');
+
+    expect(rows(keyboard)).toEqual([
+      'Q W E R T Y U I O P',
+      'A S D F G H J K L',
+      'Effacer Z X C V B N M Entrée',
+    ]);
+    expect(keyboard.querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
+  });
+
+  it('tells the keys pressed', () => {
+    const keyboard = render('azerty');
+    const pressed: string[] = [];
+    fixture.componentInstance.letter.subscribe((letter) => pressed.push(letter));
+    fixture.componentInstance.delete.subscribe(() => pressed.push('delete'));
+    fixture.componentInstance.enter.subscribe(() => pressed.push('enter'));
+
+    key(keyboard, 'Z').click();
+    key(keyboard, 'Effacer').click();
+    key(keyboard, 'Entrée').click();
+
+    expect(pressed).toEqual(['Z', 'delete', 'enter']);
+  });
+});

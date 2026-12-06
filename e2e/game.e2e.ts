@@ -1,0 +1,53 @@
+import { type Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+
+// A single solution makes the draw deterministic
+const DICTIONARY = {
+  version: 'test',
+  lang: 'fr',
+  wordLength: 8,
+  solutions: ['MAGASINS'],
+  extra: ['MOUTARDE'],
+};
+
+function row(page: Page, index: number) {
+  return page.locator('.grid__row').nth(index).locator('.grid__tile');
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/dict/fr-8.json', (route) => route.fulfill({ json: DICTIONARY }));
+});
+
+test('G1 a game: first letter given, typing on the virtual keyboard, a guess played @mobile', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(page.locator('.game__tag')).toHaveText('FR · 8');
+  for (let i = 0; i < 6; i++) {
+    await expect(row(page, i).first()).toHaveText('M'); // CA-13
+  }
+
+  const keyboard = page.getByRole('group', { name: 'Clavier AZERTY' });
+  await keyboard.getByRole('button', { name: 'Effacer' }).click();
+  await expect(row(page, 0).first()).toHaveText('M'); // CA-14
+
+  for (const letter of 'OUTARDEX') {
+    await keyboard.getByRole('button', { name: letter, exact: true }).click();
+  }
+  await expect(row(page, 0)).toHaveText([...'MOUTARDE']); // CA-15
+
+  await keyboard.getByRole('button', { name: 'Entrée' }).click();
+  await expect(row(page, 0).first()).toHaveAttribute('data-state', 'correct');
+  await expect(row(page, 1).first()).toHaveText('M');
+});
+
+test('G2 /game without a game goes back home', async ({ page }) => {
+  await page.goto('/game');
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+});
