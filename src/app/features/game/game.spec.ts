@@ -1,4 +1,5 @@
-import { signal } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -18,6 +19,15 @@ const GAME: CurrentGame = {
   input: 'J',
   elapsedMs: 0,
 };
+
+@Component({ template: '' })
+class SomeDialog {}
+
+function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+  document.dispatchEvent(event);
+  return event;
+}
 
 describe('Game', () => {
   const game = signal<CurrentGame | null>(GAME);
@@ -100,5 +110,83 @@ describe('Game', () => {
     game.set(null);
 
     expect(render().children).toHaveLength(0);
+  });
+
+  it('plays the letters, Backspace and Enter of the physical keyboard (CA-16)', () => {
+    render();
+
+    press('a');
+    press('Backspace');
+    const enter = press('Enter');
+
+    expect(service.typeLetter).toHaveBeenCalledWith('A');
+    expect(service.deleteLetter).toHaveBeenCalled();
+    expect(service.submit).toHaveBeenCalled();
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
+  it('types a capital letter with Shift', () => {
+    render();
+
+    press('A', { shiftKey: true });
+
+    expect(service.typeLetter).toHaveBeenCalledWith('A');
+  });
+
+  it('ignores the keys combined with Ctrl, Cmd or Alt (CA-17)', () => {
+    render();
+
+    press('a', { ctrlKey: true });
+    press('r', { metaKey: true });
+    press('a', { altKey: true });
+    press('Enter', { ctrlKey: true });
+
+    expect(service.typeLetter).not.toHaveBeenCalled();
+    expect(service.submit).not.toHaveBeenCalled();
+  });
+
+  it('ignores the other keys (CA-17)', () => {
+    render();
+
+    ['1', 'é', 'Dead', 'Shift', 'F5', ' '].forEach((key) => press(key));
+
+    expect(service.typeLetter).not.toHaveBeenCalled();
+    expect(service.deleteLetter).not.toHaveBeenCalled();
+    expect(service.submit).not.toHaveBeenCalled();
+  });
+
+  it('ignores the physical keyboard while a window is open (CA-18)', () => {
+    render();
+    const dialog = TestBed.inject(Dialog).open(SomeDialog);
+
+    press('a');
+    press('Enter');
+    expect(service.typeLetter).not.toHaveBeenCalled();
+    expect(service.submit).not.toHaveBeenCalled();
+
+    dialog.close();
+    press('a');
+    expect(service.typeLetter).toHaveBeenCalledWith('A');
+  });
+
+  it('keeps Enter on a focused link for keyboard navigation', () => {
+    const page = render();
+    const back = page.querySelector<HTMLElement>('.game__back');
+
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    back?.dispatchEvent(enter);
+
+    expect(service.submit).not.toHaveBeenCalled();
+    expect(enter.defaultPrevented).toBe(false);
+  });
+
+  it('keeps the focus where it is when a virtual key is pressed', () => {
+    const page = render();
+    const key = page.querySelector('.keyboard__key') as HTMLButtonElement;
+
+    const mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    key.dispatchEvent(mousedown);
+
+    expect(mousedown.defaultPrevented).toBe(true);
   });
 });

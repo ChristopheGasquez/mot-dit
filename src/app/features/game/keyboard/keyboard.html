@@ -9,6 +9,7 @@
           type="button"
           class="keyboard__key keyboard__key--wide"
           [attr.aria-label]="'game.keyboard.a11y.delete' | transloco"
+          (mousedown)="$event.preventDefault()"
           (click)="delete.emit()">
           <svg
             viewBox="0 0 24 24"
@@ -28,6 +29,7 @@
         <button
           type="button"
           class="keyboard__key"
+          (mousedown)="$event.preventDefault()"
           (click)="letter.emit(key)">
           {{ key }}
         </button>
@@ -36,6 +38,7 @@
         <button
           type="button"
           class="keyboard__key keyboard__key--wide keyboard__key--enter"
+          (mousedown)="$event.preventDefault()"
           (click)="enter.emit()">
           {{ 'game.keyboard.enter' | transloco }}
         </button>
