@@ -21,6 +21,8 @@ export class GameService {
 
   readonly #game = signal<CurrentGame | null>(null);
   readonly game = this.#game.asReadonly();
+  // performance.now() when the clock last started, null while it is stopped
+  #since: number | null = null;
 
   readonly #revealing = signal(false);
   /** While the last guess turns over, the game ignores any input (CA-19). */
@@ -58,6 +60,8 @@ export class GameService {
         this.#dictionary = dictionary;
         this.#reveal?.unsubscribe();
         this.#revealing.set(false);
+        // The clock starts when the grid shows (CA-40)
+        this.#since = null;
         // Played words are tracked with the end of the game (MD-110)
         const { word } = pickWord(dictionary.solutions, new Set(), Math.random);
         this.#game.set({
@@ -105,9 +109,34 @@ export class GameService {
         guesses: [...game.guesses, game.input],
         input: game.word.slice(0, this.#lockedLength(game)),
       });
+      if (this.status() !== 'playing') {
+        this.pause();
+      }
       this.#revealGuess(game.wordLength);
     }
     return error;
+  }
+
+  /** Displayed time: counted only while the game shows and goes on (CA-40, CA-41). */
+  elapsedMs(): number {
+    const counted = this.#game()?.elapsedMs ?? 0;
+    return this.#since === null ? counted : counted + performance.now() - this.#since;
+  }
+
+  /** Starts the clock once the game shows again. */
+  resume(): void {
+    if (this.#since === null && this.status() === 'playing') {
+      this.#since = performance.now();
+    }
+  }
+
+  /** Stops the clock and keeps the time counted: game hidden or over. */
+  pause(): void {
+    const game = this.#game();
+    if (game && this.#since !== null) {
+      this.#game.set({ ...game, elapsedMs: this.elapsedMs() });
+      this.#since = null;
+    }
   }
 
   // Tile i turns over at i steps; the reveal ends once the last one has turned
