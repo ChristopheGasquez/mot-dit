@@ -9,6 +9,7 @@ type TileState = LetterState | 'empty' | 'typed' | 'current' | 'locked';
 interface Tile {
   letter: string;
   state: TileState;
+  reveal?: boolean;
 }
 
 @Component({
@@ -21,6 +22,8 @@ export class Grid {
   readonly game = input.required<CurrentGame>();
   readonly evaluations = input.required<LetterState[][]>();
   readonly playing = input.required<boolean>();
+  readonly revealing = input.required<boolean>();
+  readonly revealed = input.required<number>();
 
   protected readonly tries = MOTDIT.MAX_TRIES;
 
@@ -29,7 +32,13 @@ export class Grid {
     return Array.from({ length: MOTDIT.MAX_TRIES }, (_, row): Tile[] => {
       if (row < game.guesses.length) {
         const states = this.evaluations()[row];
-        return [...game.guesses[row]].map((letter, i) => ({ letter, state: states[i] }));
+        // The last guess turns over tile by tile (CA-07)
+        const turning = this.revealing() && row === game.guesses.length - 1;
+        return [...game.guesses[row]].map((letter, i) =>
+          turning && i >= this.revealed()
+            ? { letter, state: 'typed' }
+            : { letter, state: states[i], reveal: turning },
+        );
       }
       if (row === game.guesses.length && this.playing()) {
         return this.#currentRow(game.input, game.wordLength);

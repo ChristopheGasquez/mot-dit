@@ -27,6 +27,21 @@
   color: var(--mdt-color-ink);
   font: var(--mdt-font-key);
   cursor: pointer;
+
+  &[data-state='correct'] {
+    background-color: var(--mdt-color-correct);
+    color: var(--mdt-color-on-correct);
+  }
+
+  &[data-state='present'] {
+    background-color: var(--mdt-color-present);
+    color: var(--mdt-color-on-present);
+  }
+
+  &[data-state='absent'] {
+    background-color: var(--mdt-color-key-absent);
+    color: var(--mdt-color-on-key-absent);
+  }
 }
 
 .keyboard__key--wide {

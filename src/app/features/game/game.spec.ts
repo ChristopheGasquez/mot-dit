@@ -35,6 +35,9 @@ describe('Game', () => {
     game,
     evaluations: signal<LetterState[][]>([]),
     status: signal<GameStatus | null>('playing'),
+    revealing: signal(false),
+    revealed: signal(0),
+    keyboard: signal(new Map<string, LetterState>([['J', 'correct']])),
     typeLetter: vi.fn(),
     deleteLetter: vi.fn(),
     submit: vi.fn(),
@@ -188,5 +191,11 @@ describe('Game', () => {
     key.dispatchEvent(mousedown);
 
     expect(mousedown.defaultPrevented).toBe(true);
+  });
+
+  it('colors the keys played', () => {
+    const page = render();
+
+    expect(key(page, 'J').dataset['state']).toBe('correct');
   });
 });

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { Dictionary, DictionaryService } from './dictionary.service';
-import { GameService } from './game.service';
+import { GameService, REVEAL_STEP_MS } from './game.service';
 
 // A single solution makes the draw deterministic
 const dictionary: Dictionary = {
@@ -26,17 +26,28 @@ function typeWord(service: GameService, letters: string): void {
 describe('GameService', () => {
   let service: GameService;
 
+  /** Types the letters, plays the row and waits for the end of its reveal. */
+  function play(letters: string): void {
+    typeWord(service, letters);
+    service.submit();
+    vi.advanceTimersByTime(REVEAL_STEP_MS * 6);
+  }
+
   beforeEach(() => {
+    vi.useFakeTimers();
     TestBed.configureTestingModule({
       providers: [{ provide: DictionaryService, useValue: { get: () => of(dictionary) } }],
     });
     service = TestBed.inject(GameService);
   });
 
+  afterEach(() => vi.useRealTimers());
+
   it('has no game before the first start', () => {
     expect(service.game()).toBeNull();
     expect(service.status()).toBeNull();
     expect(service.evaluations()).toEqual([]);
+    expect(service.keyboard().size).toBe(0);
   });
 
   it('starts a game with the drawn word and the first letter given (CA-13)', () => {
@@ -106,8 +117,7 @@ describe('GameService', () => {
     expect(service.submit()).toBe('unknownWord');
 
     service.deleteLetter();
-    service.typeLetter('S');
-    service.submit();
+    play('S');
     typeWord(service, 'JOUETS');
     expect(service.submit()).toBe('alreadyTried');
 
@@ -127,8 +137,7 @@ describe('GameService', () => {
 
   it('is won when the word is found, then ignores any input', () => {
     service.start('fr', 6, true).subscribe();
-    typeWord(service, 'ARDIN');
-    service.submit();
+    play('ARDIN');
 
     expect(service.status()).toBe('won');
     service.typeLetter('A');
@@ -140,10 +149,7 @@ describe('GameService', () => {
 
   it('is lost after six wrong guesses', () => {
     service.start('fr', 6, true).subscribe();
-    ['OUETS', 'AUNES', 'UMEAU', 'OUEUR', 'ETONS'].forEach((rest) => {
-      typeWord(service, rest);
-      service.submit();
-    });
+    ['OUETS', 'AUNES', 'UMEAU', 'OUEUR', 'ETONS'].forEach(play);
     expect(service.status()).toBe('playing');
 
     typeWord(service, 'UPONS');
@@ -154,11 +160,69 @@ describe('GameService', () => {
 
   it('wins on the sixth guess', () => {
     service.start('fr', 6, true).subscribe();
-    ['OUETS', 'AUNES', 'UMEAU', 'OUEUR', 'ETONS', 'ARDIN'].forEach((rest) => {
-      typeWord(service, rest);
-      service.submit();
-    });
+    ['OUETS', 'AUNES', 'UMEAU', 'OUEUR', 'ETONS', 'ARDIN'].forEach(play);
 
     expect(service.status()).toBe('won');
+  });
+
+  it('turns the tiles of a guess over one by one, left to right (CA-07)', () => {
+    service.start('fr', 6, true).subscribe();
+    typeWord(service, 'OUETS');
+    service.submit();
+
+    expect(service.revealing()).toBe(true);
+    expect(service.revealed()).toBe(0);
+    vi.advanceTimersByTime(0);
+    expect(service.revealed()).toBe(1);
+    vi.advanceTimersByTime(REVEAL_STEP_MS * 5);
+    expect(service.revealed()).toBe(6);
+    expect(service.revealing()).toBe(true);
+
+    vi.advanceTimersByTime(REVEAL_STEP_MS);
+    expect(service.revealing()).toBe(false);
+  });
+
+  it('ignores any input while a guess turns over (CA-19)', () => {
+    service.start('fr', 6, true).subscribe();
+    typeWord(service, 'OUETS');
+    service.submit();
+
+    typeWord(service, 'AUNES');
+    service.deleteLetter();
+    expect(service.submit()).toBeNull();
+    expect(service.game()?.input).toBe('J');
+
+    vi.advanceTimersByTime(REVEAL_STEP_MS * 6);
+    service.typeLetter('A');
+    expect(service.game()?.input).toBe('JA');
+  });
+
+  it('colors the keys once the last tile has turned over (CA-07)', () => {
+    service.start('fr', 6, true).subscribe();
+    typeWord(service, 'AUNES');
+    service.submit();
+
+    expect(service.keyboard().size).toBe(0);
+    vi.advanceTimersByTime(REVEAL_STEP_MS * 6);
+
+    expect(Object.fromEntries(service.keyboard())).toEqual({
+      J: 'correct',
+      A: 'correct',
+      U: 'absent',
+      N: 'present',
+      E: 'absent',
+      S: 'absent',
+    });
+  });
+
+  it('stops the reveal of the previous game when a new one starts', () => {
+    service.start('fr', 6, true).subscribe();
+    typeWord(service, 'OUETS');
+    service.submit();
+
+    service.start('fr', 6, true).subscribe();
+    expect(service.revealing()).toBe(false);
+    vi.advanceTimersByTime(REVEAL_STEP_MS * 6);
+    expect(service.revealed()).toBe(0);
   });
 });
