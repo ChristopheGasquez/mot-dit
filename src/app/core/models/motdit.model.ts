@@ -7,3 +7,5 @@ export interface Session {
   name?: string; // display name from GET /auth/me
   lastServerTime?: string; // serverTime of the last GET /motdit/sync
 }
+
+export type LetterState = 'correct' | 'present' | 'absent';
