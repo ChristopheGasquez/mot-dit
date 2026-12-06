@@ -399,5 +399,26 @@ describe('GameService', () => {
         'en-5': { resetAt: null, words: ['HEART'] },
       });
     });
+
+    it('replays in the same language and length, the clock running (CA-38)', () => {
+      service.start('fr', 6, true).subscribe();
+      play('ARDIN');
+
+      service.replay().subscribe();
+      vi.advanceTimersByTime(5000);
+
+      expect(service.game()).toMatchObject({ lang: 'fr', wordLength: 6, guesses: [], input: 'J' });
+      expect(service.finished()).toBeNull();
+      expect(service.elapsedMs()).toBe(5000);
+    });
+
+    it('replays nothing without a game', () => {
+      const done = vi.fn();
+
+      service.replay().subscribe({ complete: done });
+
+      expect(done).toHaveBeenCalled();
+      expect(service.game()).toBeNull();
+    });
   });
 });
