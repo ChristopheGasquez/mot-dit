@@ -1,6 +1,6 @@
 {
   "name": "motdit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -12,11 +12,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "tsc -p e2e/tsconfig.json && playwright test",
-    "e2e:ui": "playwright test --ui"
+    "e2e:ui": "playwright test --ui",
+    "dict:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/dictionaries/build.ts",
+    "dict:test": "tsc -p scripts/dictionaries/tsconfig.json && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'scripts/dictionaries/*.test.ts'"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
   "dependencies": {
+    "@angular/cdk": "^22.3.2",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",

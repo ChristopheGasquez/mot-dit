@@ -1,0 +1,96 @@
+// The grid measures its own width: the tiles follow the screen, 8 letters fit from 320 px
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.grid {
+  // 54 px at most, as on the desktop design
+  --tile: min(54px, (100cqi - (var(--length) - 1) * var(--mdt-space-2)) / var(--length));
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mdt-space-2);
+}
+
+.grid__row {
+  display: flex;
+  gap: var(--mdt-space-2);
+}
+
+.grid__row--shake {
+  animation: grid-shake 400ms ease-in-out;
+}
+
+.grid__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--tile);
+  height: var(--tile);
+  border: 2px solid var(--mdt-color-line-strong);
+  border-radius: var(--mdt-radius-tile);
+  background-color: var(--mdt-color-surface-keyboard);
+  color: var(--mdt-color-ink);
+  font: var(--mdt-font-tile);
+  // Same ratio as the brand guidelines: 27 px in 40, 34 px in 54
+  font-size: calc(var(--tile) * 0.65);
+
+  // Same duration as REVEAL_STEP_MS
+  &[data-reveal] {
+    animation: grid-reveal 300ms ease-out;
+  }
+
+  &[data-state='typed'] {
+    border-color: var(--mdt-color-muted);
+  }
+
+  &[data-state='current'] {
+    border-color: var(--mdt-color-accent);
+    box-shadow: var(--mdt-shadow-glow-accent);
+  }
+
+  &[data-state='locked'] {
+    color: var(--mdt-color-locked-letter);
+  }
+
+  &[data-state='correct'] {
+    border-color: transparent;
+    background-color: var(--mdt-color-correct);
+    box-shadow: var(--mdt-shadow-glow-correct);
+    color: var(--mdt-color-on-correct);
+  }
+
+  &[data-state='present'] {
+    border-color: transparent;
+    background-color: var(--mdt-color-present);
+    box-shadow: var(--mdt-shadow-glow-present);
+    color: var(--mdt-color-on-present);
+  }
+
+  &[data-state='absent'] {
+    border-color: transparent;
+    background-color: var(--mdt-color-absent);
+    color: var(--mdt-color-on-absent);
+  }
+}
+
+@keyframes grid-reveal {
+  from {
+    transform: rotateX(90deg);
+  }
+}
+
+@keyframes grid-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}

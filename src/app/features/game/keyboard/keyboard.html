@@ -1,0 +1,49 @@
+<div
+  class="keyboard"
+  role="group"
+  [attr.aria-label]="'game.keyboard.a11y.label' | transloco: { layout: layout().toUpperCase() }">
+  @for (row of rows(); track $index; let last = $last) {
+    <div class="keyboard__row">
+      @if (last) {
+        <button
+          type="button"
+          class="keyboard__key keyboard__key--wide"
+          [attr.aria-label]="'game.keyboard.a11y.delete' | transloco"
+          (mousedown)="$event.preventDefault()"
+          (click)="delete.emit()">
+          <svg
+            viewBox="0 0 24 24"
+            width="24"
+            height="24"
+            aria-hidden="true">
+            <path
+              d="M21 5H9l-6 7 6 7h12zM18 9l-6 6M12 9l6 6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round" />
+          </svg>
+        </button>
+      }
+      @for (key of row; track key) {
+        <button
+          type="button"
+          class="keyboard__key"
+          [attr.data-state]="states().get(key)"
+          (mousedown)="$event.preventDefault()"
+          (click)="letter.emit(key)">
+          {{ key }}
+        </button>
+      }
+      @if (last) {
+        <button
+          type="button"
+          class="keyboard__key keyboard__key--wide keyboard__key--enter"
+          (mousedown)="$event.preventDefault()"
+          (click)="enter.emit()">
+          {{ 'game.keyboard.enter' | transloco }}
+        </button>
+      }
+    </div>
+  }
+</div>

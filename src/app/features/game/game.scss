@@ -1,0 +1,70 @@
+// Mobile first: the keyboard stays at the bottom, only the grid scrolls; one 520 px column on
+// wider screens (CA-122)
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  background-color: var(--mdt-color-bg);
+}
+
+.game__header {
+  display: flex;
+  align-items: center;
+  gap: var(--mdt-space-3);
+  padding: var(--mdt-space-3) var(--mdt-space-4);
+  border-bottom: 1px solid var(--mdt-color-line);
+}
+
+.game__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--mdt-color-ink);
+}
+
+.game__brand {
+  width: 32px;
+  height: 32px;
+}
+
+.game__tag {
+  margin-left: auto;
+  padding: var(--mdt-space-1) var(--mdt-space-3);
+  border: 1px solid var(--mdt-color-line-strong);
+  border-radius: var(--mdt-radius-pill);
+  color: var(--mdt-color-muted);
+  font: var(--mdt-font-label);
+}
+
+.game__board {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--mdt-space-4);
+}
+
+// Zero-height anchor: the message floats just above the keyboard
+.game__toast {
+  position: relative;
+}
+
+.game__abandon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--mdt-color-muted);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}

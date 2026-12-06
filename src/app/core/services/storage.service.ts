@@ -1,9 +1,11 @@
 import { Injectable } from '@angular/core';
 
-import { Profile, Session } from '../models/motdit.model';
+import { CurrentGame, FinishedGame, Played, Profile, Session } from '../models/motdit.model';
 
 const SESSION_KEY = 'motdit:session';
 const GUEST: Session = { profile: 'guest' };
+// Most recent finished games kept on the device
+const GAMES_KEPT = 200;
 
 @Injectable({ providedIn: 'root' })
 export class StorageService {
@@ -13,6 +15,42 @@ export class StorageService {
 
   saveSession(session: Session): void {
     this.#write(SESSION_KEY, session);
+  }
+
+  current(profile: Profile): CurrentGame | null {
+    return this.#read<CurrentGame>(`motdit:${profile}:current`);
+  }
+
+  saveCurrent(profile: Profile, game: CurrentGame): void {
+    this.#write(`motdit:${profile}:current`, game);
+  }
+
+  removeCurrent(profile: Profile): void {
+    try {
+      localStorage.removeItem(`motdit:${profile}:current`);
+    } catch {
+      // Blocked storage: nothing was kept
+    }
+  }
+
+  games(profile: Profile): FinishedGame[] {
+    return this.#read<FinishedGame[]>(`motdit:${profile}:games`) ?? [];
+  }
+
+  /** Keeps the most recent games only, by date of play. */
+  addGame(profile: Profile, game: FinishedGame): void {
+    const games = [...this.games(profile), game]
+      .sort((a, b) => a.playedAt.localeCompare(b.playedAt))
+      .slice(-GAMES_KEPT);
+    this.#write(`motdit:${profile}:games`, games);
+  }
+
+  played(profile: Profile): Played {
+    return this.#read<Played>(`motdit:${profile}:played`) ?? {};
+  }
+
+  savePlayed(profile: Profile, played: Played): void {
+    this.#write(`motdit:${profile}:played`, played);
   }
 
   /** Every key of a profile (current game, games, played words, queue, stats). */

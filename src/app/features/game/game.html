@@ -1,0 +1,81 @@
+@if (service.game(); as game) {
+  <header class="game__header">
+    <a
+      class="game__back"
+      routerLink="/"
+      [attr.aria-label]="'header.a11y.backHome' | transloco">
+      <svg
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        aria-hidden="true">
+        <path
+          d="M15 5l-7 7 7 7"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
+    </a>
+    <img
+      class="game__brand"
+      src="logo.svg"
+      alt="" />
+    <span
+      class="game__tag"
+      [attr.aria-label]="
+        'header.a11y.lengthTag'
+          | transloco
+            : { language: 'common.languages.' + game.lang | transloco, count: game.wordLength }
+      "
+      >{{
+        'header.lengthTag'
+          | transloco
+            : { language: 'common.languageShort.' + game.lang | transloco, count: game.wordLength }
+      }}</span
+    >
+    <app-timer />
+    <!-- Provisional: the player menu brings Abandon (MD-203) -->
+    <button
+      type="button"
+      class="game__abandon"
+      [attr.aria-label]="'playerMenu.abandon' | transloco"
+      [disabled]="service.status() !== 'playing'"
+      (click)="abandon()">
+      <svg
+        viewBox="0 0 24 24"
+        width="22"
+        height="22"
+        aria-hidden="true">
+        <path
+          d="M5 21V4M5 4h11l-2 4 2 4H5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
+    </button>
+  </header>
+  <main class="game__board">
+    <app-grid
+      [game]="game"
+      [evaluations]="service.evaluations()"
+      [playing]="service.status() === 'playing'"
+      [revealing]="service.revealing()"
+      [revealed]="service.revealed()"
+      [shaking]="shaking()"
+      (shaken)="shaking.set(false)" />
+  </main>
+  <div class="game__toast">
+    <app-toast />
+  </div>
+  <app-keyboard
+    [layout]="layout()"
+    [states]="service.keyboard()"
+    (letter)="service.typeLetter($event)"
+    (delete)="service.deleteLetter()"
+    (enter)="submit()" />
+  <router-outlet />
+}

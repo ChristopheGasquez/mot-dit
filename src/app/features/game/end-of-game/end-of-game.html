@@ -1,0 +1,56 @@
+@if (game(); as game) {
+  <h2
+    id="end-of-game-title"
+    class="end__title">
+    {{ (game.result === 'won' ? 'end.win' : 'end.lose') | transloco }}
+  </h2>
+  <p
+    class="end__word"
+    role="img"
+    [attr.data-result]="game.result"
+    [attr.aria-label]="'end.a11y.wordWas' | transloco: { word: game.word }">
+    @for (letter of letters(); track $index) {
+      <span class="end__tile">{{ letter }}</span>
+    }
+  </p>
+  <dl class="end__stats">
+    @if (game.result === 'won') {
+      <div class="end__stat">
+        <dt>{{ 'end.tries' | transloco }}</dt>
+        <dd>{{ 'end.triesValue' | transloco: { used: game.guesses.length, max: maxTries } }}</dd>
+      </div>
+    }
+    <div class="end__stat">
+      <dt>{{ 'end.time' | transloco }}</dt>
+      <dd>{{ time() }}</dd>
+    </div>
+    <div class="end__stat end__stat--score">
+      <dt>{{ 'end.score' | transloco }}</dt>
+      <dd>{{ score() }}</dd>
+    </div>
+  </dl>
+  @if (!auth.signedIn()) {
+    @if (online()) {
+      <a
+        class="end__invite"
+        [href]="auth.loginUrl"
+        >{{ 'end.guestInvite' | transloco }}</a
+      >
+    } @else {
+      <p class="end__invite">{{ 'end.guestInvite' | transloco }}</p>
+    }
+  }
+  <div class="end__actions">
+    <button
+      type="button"
+      class="button button--primary end__replay"
+      (click)="replay()">
+      {{ 'end.replay' | transloco }}
+    </button>
+    <a
+      class="button"
+      routerLink="/"
+      >{{ 'end.home' | transloco }}</a
+    >
+  </div>
+}

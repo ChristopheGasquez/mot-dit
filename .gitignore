@@ -60,3 +60,4 @@ public/config.json
 /scripts/dictionaries/sources/*
 !/scripts/dictionaries/sources/README.md
 /scripts/dictionaries/reports/
+/scripts/dictionaries/.tmp-*

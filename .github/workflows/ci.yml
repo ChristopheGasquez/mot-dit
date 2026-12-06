@@ -34,6 +34,9 @@ jobs:
       - name: Run tests
         run: npm run test:coverage
 
+      - name: Dictionary script tests
+        run: npm run dict:test
+
       - name: Lint
         run: npm run lint
 

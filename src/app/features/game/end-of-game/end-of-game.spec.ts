@@ -1,0 +1,141 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { of } from 'rxjs';
+
+import fr from '../../../../../public/i18n/fr.json';
+import { FinishedGame } from '../../../core/models/motdit.model';
+import { AuthService } from '../../../core/services/auth.service';
+import { ConnectivityService } from '../../../core/services/connectivity.service';
+import { GameService } from '../../../core/services/game.service';
+import { LanguageService } from '../../../core/services/language.service';
+import { EndOfGame } from './end-of-game';
+
+const LOGIN_URL = 'https://admin.test/auth/login?returnUrl=x';
+
+const WON: FinishedGame = {
+  id: 'g1',
+  lang: 'fr',
+  wordLength: 8,
+  word: 'MONTAGNE',
+  result: 'won',
+  guesses: ['MAGASINS', 'MOUTARDE', 'MONTAGNE'],
+  firstLetterGiven: true,
+  durationSeconds: 161,
+  score: 1089,
+  scoreVersion: 1,
+  fromGuest: true,
+  playedAt: '2026-12-06T10:00:00.000Z',
+};
+
+describe('EndOfGame', () => {
+  const finished = signal<FinishedGame | null>(WON);
+  const signedIn = signal(false);
+  const online = signal(true);
+  const replay = vi.fn();
+
+  beforeEach(() => {
+    finished.set(WON);
+    signedIn.set(false);
+    online.set(true);
+    replay.mockReset();
+    TestBed.configureTestingModule({
+      imports: [
+        EndOfGame,
+        TranslocoTestingModule.forRoot({
+          langs: { fr },
+          translocoConfig: { availableLangs: ['fr'], defaultLang: 'fr' },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [
+        provideRouter([]),
+        { provide: GameService, useValue: { finished, replay } },
+        { provide: AuthService, useValue: { signedIn, loginUrl: LOGIN_URL } },
+        { provide: ConnectivityService, useValue: { online } },
+        { provide: LanguageService, useValue: { lang: signal('fr') } },
+      ],
+    });
+  });
+
+  function render(): HTMLElement {
+    const fixture = TestBed.createComponent(EndOfGame);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  /** Each stat as "label value". */
+  function stats(page: HTMLElement): string[] {
+    return [...page.querySelectorAll('.end__stat')].map(
+      (stat) =>
+        `${stat.querySelector('dt')?.textContent?.trim()} ${stat.querySelector('dd')?.textContent?.trim()}`,
+    );
+  }
+
+  it('shows a game won: tries, time and score (CA-30)', () => {
+    const page = render();
+
+    expect(page.querySelector('#end-of-game-title')?.textContent?.trim()).toBe('Bravo !');
+    expect(page.querySelector('.end__word')?.textContent?.replace(/\s/g, '')).toBe('MONTAGNE');
+    expect(page.querySelector('.end__word')?.getAttribute('aria-label')).toBe(
+      'Le mot était MONTAGNE',
+    );
+    expect(stats(page)).toEqual(['essais 3/6', 'temps 02:41', 'score 1 089']);
+  });
+
+  it('shows a game lost: the word, the time and a score of 0 (CA-31)', () => {
+    finished.set({ ...WON, result: 'lost', score: 0, guesses: Array(6).fill('MAGASINS') });
+
+    const page = render();
+
+    expect(page.querySelector('#end-of-game-title')?.textContent?.trim()).toBe('Perdu');
+    expect(page.querySelector('.end__word')?.getAttribute('data-result')).toBe('lost');
+    expect(stats(page)).toEqual(['temps 02:41', 'score 0']);
+  });
+
+  it('invites a guest to sign in to keep their scores (CA-46)', () => {
+    const invite = render().querySelector('.end__invite');
+
+    expect(invite?.textContent?.trim()).toBe('Connectez-vous pour sauvegarder vos scores');
+    expect(invite?.getAttribute('href')).toBe(LOGIN_URL);
+  });
+
+  it('keeps the invitation as plain text offline', () => {
+    online.set(false);
+
+    const invite = render().querySelector('.end__invite');
+
+    expect(invite?.tagName).toBe('P');
+  });
+
+  it('does not invite a signed-in player', () => {
+    signedIn.set(true);
+
+    expect(render().querySelector('.end__invite')).toBeNull();
+  });
+
+  it('replays, then shows the new game (CA-38)', () => {
+    replay.mockReturnValue(of(undefined));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    (render().querySelector('.end__replay') as HTMLButtonElement).click();
+
+    expect(replay).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/game']);
+  });
+
+  it('goes back home', () => {
+    const home = [...render().querySelectorAll('a')].find(
+      (link) => link.textContent?.trim() === 'Accueil',
+    );
+
+    expect(home?.getAttribute('href')).toBe('/');
+  });
+
+  it('shows nothing without a game just over', () => {
+    finished.set(null);
+
+    expect(render().querySelector('.end__title')).toBeNull();
+  });
+});

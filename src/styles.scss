@@ -1,5 +1,7 @@
 //// VENDORS ////
 @use '@fontsource-variable/space-grotesk';
+@use '@angular/cdk/overlay-prebuilt.css';
+@use '@angular/cdk/a11y-prebuilt.css';
 
 //// VARIABLES ////
 @use 'styles/variables/colors';
@@ -12,3 +14,5 @@
 
 //// COMPONENTS ////
 @use 'styles/components/app-loader';
+@use 'styles/components/button';
+@use 'styles/components/dialog';

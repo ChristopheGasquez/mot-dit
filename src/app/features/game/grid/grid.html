@@ -1,0 +1,22 @@
+<div
+  class="grid"
+  role="group"
+  [style.--length]="game().wordLength"
+  [attr.aria-label]="'game.a11y.grid' | transloco: { tries, length: game().wordLength }">
+  @for (row of rows(); track $index) {
+    <div
+      #row
+      class="grid__row"
+      [class.grid__row--shake]="shaking() && $index === game().guesses.length"
+      (animationend)="onAnimationEnd($event)">
+      @for (tile of row; track $index) {
+        <span
+          class="grid__tile"
+          [attr.data-state]="tile.state"
+          [attr.data-reveal]="tile.reveal || null"
+          >{{ tile.letter }}</span
+        >
+      }
+    </div>
+  }
+</div>

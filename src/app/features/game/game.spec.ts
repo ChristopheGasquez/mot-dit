@@ -1,0 +1,348 @@
+import { Dialog } from '@angular/cdk/dialog';
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { of } from 'rxjs';
+
+import fr from '../../../../public/i18n/fr.json';
+import { CurrentGame, FinishedGame, GameStatus, LetterState } from '../../core/models/motdit.model';
+import { ConfirmService } from '../../core/services/confirm.service';
+import { GameService } from '../../core/services/game.service';
+import { ToastService } from '../../core/services/toast.service';
+import { Game } from './game';
+
+const GAME: CurrentGame = {
+  id: 'g1',
+  lang: 'fr',
+  wordLength: 6,
+  word: 'JARDIN',
+  firstLetterGiven: true,
+  guesses: [],
+  input: 'J',
+  elapsedMs: 0,
+};
+
+@Component({ template: '' })
+class SomeDialog {}
+
+function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+  document.dispatchEvent(event);
+  return event;
+}
+
+describe('Game', () => {
+  const game = signal<CurrentGame | null>(GAME);
+  const show = vi.fn();
+  const ask = vi.fn();
+  const service = {
+    game,
+    evaluations: signal<LetterState[][]>([]),
+    status: signal<GameStatus | null>('playing'),
+    revealing: signal(false),
+    finished: signal<FinishedGame | null>(null),
+    revealed: signal(0),
+    keyboard: signal(new Map<string, LetterState>([['J', 'correct']])),
+    typeLetter: vi.fn(),
+    deleteLetter: vi.fn(),
+    submit: vi.fn(),
+    abandon: vi.fn(),
+    elapsedMs: vi.fn(() => 0),
+    resume: vi.fn(),
+    pause: vi.fn(),
+  };
+
+  beforeEach(() => {
+    // Not implemented by jsdom, called by the grid
+    Element.prototype.scrollIntoView = vi.fn();
+    game.set(GAME);
+    service.revealing.set(false);
+    service.finished.set(null);
+    service.status.set('playing');
+    vi.clearAllMocks();
+    TestBed.configureTestingModule({
+      imports: [
+        Game,
+        TranslocoTestingModule.forRoot({
+          langs: { fr },
+          translocoConfig: { availableLangs: ['fr'], defaultLang: 'fr' },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [
+        provideRouter([]),
+        { provide: GameService, useValue: service },
+        { provide: ToastService, useValue: { message: signal(null), show } },
+        { provide: ConfirmService, useValue: { ask } },
+      ],
+    });
+  });
+
+  function render(): HTMLElement {
+    const fixture = TestBed.createComponent(Game);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function key(page: HTMLElement, name: string): HTMLButtonElement {
+    return [...page.querySelectorAll<HTMLButtonElement>('.keyboard__key')].find(
+      (button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name,
+    ) as HTMLButtonElement;
+  }
+
+  it('shows the language and length of the word, and the way back home', () => {
+    const page = render();
+
+    const tag = page.querySelector('.game__tag');
+    expect(tag?.textContent?.trim()).toBe('FR · 6');
+    expect(tag?.getAttribute('aria-label')).toBe('Français, 6 lettres');
+    expect(page.querySelector('.game__back')?.getAttribute('href')).toBe('/');
+    expect(page.querySelector('.game__back')?.getAttribute('aria-label')).toBe(
+      "Retour à l'accueil",
+    );
+  });
+
+  it('shows the grid of the game', () => {
+    const page = render();
+
+    expect(page.querySelectorAll('.grid__row')).toHaveLength(6);
+    expect(page.querySelector('.grid__tile')?.textContent?.trim()).toBe('J');
+  });
+
+  it('lays out the keyboard by the word language', () => {
+    expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier AZERTY');
+
+    game.set({ ...GAME, lang: 'en' });
+    expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
+  });
+
+  it('plays the keys of the virtual keyboard', () => {
+    const page = render();
+
+    key(page, 'A').click();
+    key(page, 'Effacer').click();
+    key(page, 'Entrée').click();
+
+    expect(service.typeLetter).toHaveBeenCalledWith('A');
+    expect(service.deleteLetter).toHaveBeenCalled();
+    expect(service.submit).toHaveBeenCalled();
+  });
+
+  it('shows nothing without a game', () => {
+    game.set(null);
+
+    expect(render().children).toHaveLength(0);
+  });
+
+  it('plays the letters, Backspace and Enter of the physical keyboard (CA-16)', () => {
+    render();
+
+    press('a');
+    press('Backspace');
+    const enter = press('Enter');
+
+    expect(service.typeLetter).toHaveBeenCalledWith('A');
+    expect(service.deleteLetter).toHaveBeenCalled();
+    expect(service.submit).toHaveBeenCalled();
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
+  it('types a capital letter with Shift', () => {
+    render();
+
+    press('A', { shiftKey: true });
+
+    expect(service.typeLetter).toHaveBeenCalledWith('A');
+  });
+
+  it('ignores the keys combined with Ctrl, Cmd or Alt (CA-17)', () => {
+    render();
+
+    press('a', { ctrlKey: true });
+    press('r', { metaKey: true });
+    press('a', { altKey: true });
+    press('Enter', { ctrlKey: true });
+
+    expect(service.typeLetter).not.toHaveBeenCalled();
+    expect(service.submit).not.toHaveBeenCalled();
+  });
+
+  it('ignores the other keys (CA-17)', () => {
+    render();
+
+    ['1', 'é', 'Dead', 'Shift', 'F5', ' '].forEach((key) => press(key));
+
+    expect(service.typeLetter).not.toHaveBeenCalled();
+    expect(service.deleteLetter).not.toHaveBeenCalled();
+    expect(service.submit).not.toHaveBeenCalled();
+  });
+
+  it('ignores the physical keyboard while a window is open (CA-18)', () => {
+    render();
+    const dialog = TestBed.inject(Dialog).open(SomeDialog);
+
+    press('a');
+    press('Enter');
+    expect(service.typeLetter).not.toHaveBeenCalled();
+    expect(service.submit).not.toHaveBeenCalled();
+
+    dialog.close();
+    press('a');
+    expect(service.typeLetter).toHaveBeenCalledWith('A');
+  });
+
+  it('keeps Enter on a focused link for keyboard navigation', () => {
+    const page = render();
+    const back = page.querySelector<HTMLElement>('.game__back');
+
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    back?.dispatchEvent(enter);
+
+    expect(service.submit).not.toHaveBeenCalled();
+    expect(enter.defaultPrevented).toBe(false);
+  });
+
+  it('keeps the focus where it is when a virtual key is pressed', () => {
+    const page = render();
+    const key = page.querySelector('.keyboard__key') as HTMLButtonElement;
+
+    const mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    key.dispatchEvent(mousedown);
+
+    expect(mousedown.defaultPrevented).toBe(true);
+  });
+
+  it('colors the keys played', () => {
+    const page = render();
+
+    expect(key(page, 'J').dataset['state']).toBe('correct');
+  });
+
+  it('tells a refused guess and shakes the current row (CA-10 to CA-12)', () => {
+    service.submit.mockReturnValue('unknownWord');
+    const fixture = TestBed.createComponent(Game);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    key(page, 'Entrée').click();
+    fixture.detectChanges();
+
+    expect(show).toHaveBeenCalledWith('game.messages.unknownWord');
+    expect(page.querySelectorAll('.grid__row')[0].classList).toContain('grid__row--shake');
+
+    page.querySelectorAll('.grid__row')[0].dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(page.querySelector('.grid__row--shake')).toBeNull();
+  });
+
+  it('tells nothing when the guess is played', () => {
+    service.submit.mockReturnValue(null);
+    const page = render();
+
+    key(page, 'Entrée').click();
+
+    expect(show).not.toHaveBeenCalled();
+    expect(page.querySelector('.grid__row--shake')).toBeNull();
+  });
+
+  describe('clock', () => {
+    function setHidden(hidden: boolean): void {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    afterEach(() => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    });
+
+    it('runs while the game shows (CA-40)', () => {
+      const fixture = TestBed.createComponent(Game);
+      fixture.detectChanges();
+      expect(service.resume).toHaveBeenCalledOnce();
+      expect(fixture.nativeElement.querySelector('.timer')?.textContent?.trim()).toBe('00:00');
+
+      fixture.destroy();
+      expect(service.pause).toHaveBeenCalledOnce();
+    });
+
+    it('stops while the page is hidden (CA-41)', () => {
+      render();
+      service.resume.mockClear();
+
+      setHidden(true);
+      expect(service.pause).toHaveBeenCalledOnce();
+
+      setHidden(false);
+      expect(service.resume).toHaveBeenCalledOnce();
+    });
+
+    it('stops when the page is left', () => {
+      render();
+
+      window.dispatchEvent(new Event('pagehide'));
+
+      expect(service.pause).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('end window', () => {
+    const OVER = { id: 'g1', result: 'won' } as FinishedGame;
+
+    it('opens once the last guess has turned over', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const fixture = TestBed.createComponent(Game);
+      fixture.detectChanges();
+
+      service.revealing.set(true);
+      service.finished.set(OVER);
+      fixture.detectChanges();
+      expect(navigate).not.toHaveBeenCalled();
+
+      service.revealing.set(false);
+      fixture.detectChanges();
+      expect(navigate).toHaveBeenCalledOnce();
+      expect(navigate.mock.calls[0][0]).toEqual(['end']);
+    });
+
+    it('stays closed while the game goes on', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      render();
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('abandon', () => {
+    function abandonButton(page: HTMLElement): HTMLButtonElement {
+      return page.querySelector('.game__abandon') as HTMLButtonElement;
+    }
+
+    it('abandons once confirmed (CA-32)', () => {
+      ask.mockReturnValue(of(true));
+      const page = render();
+
+      expect(abandonButton(page).getAttribute('aria-label')).toBe('Abandonner la partie');
+      abandonButton(page).click();
+
+      expect(ask).toHaveBeenCalledWith('confirm.abandon');
+      expect(service.abandon).toHaveBeenCalled();
+    });
+
+    it('goes on with the game when the player keeps it (CA-33)', () => {
+      ask.mockReturnValue(of(false));
+      const page = render();
+
+      abandonButton(page).click();
+
+      expect(service.abandon).not.toHaveBeenCalled();
+    });
+
+    it('cannot be abandoned once over', () => {
+      service.status.set('won');
+
+      expect(abandonButton(render()).disabled).toBe(true);
+    });
+  });
+});
