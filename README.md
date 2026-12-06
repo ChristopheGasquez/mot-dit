@@ -58,8 +58,16 @@ npm start   # http://localhost:4400
 | `npm run lint`          | Run ESLint                                 |
 | `npm run format`        | Format with Prettier                       |
 | `npm run format:check`  | Check formatting                           |
+| `npm run e2e`           | Run end-to-end tests (Playwright)          |
+| `npm run e2e:ui`        | Run end-to-end tests in Playwright UI mode |
 
 Coverage thresholds (`angular.json`): statements 95 %, branches 90 %, functions 95 %, lines 95 %.
+
+End-to-end tests (`e2e/*.e2e.ts`) run the production build (`npm run build` first), served on port 4410.
+The API is an in-memory fake (`e2e/fake-api.ts`); the service worker is blocked, since `page.route()` does not see its requests.
+Session scenarios are named `S1`…, user journeys `P1`….
+Projects: `desktop` (Chromium) and `mobile` (iPhone, tests tagged `@mobile`), WebKit in CI.
+Locally they run in the installed Google Chrome (the phone emulated): Playwright has no browser for macOS 13.
 
 ## Deployment
 

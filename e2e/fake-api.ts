@@ -1,0 +1,112 @@
+import type { Page, Route } from '@playwright/test';
+
+import type { MeResponse } from '../src/app/core/models/me.model';
+
+export const APP_PORT = 4410;
+export const APP_URL = `http://localhost:${APP_PORT}`;
+// Never resolved: every request to it is answered by the fake API
+export const API_URL = 'http://api.e2e.test';
+export const ADMIN_URL = 'http://admin.e2e.test';
+
+// Cross-origin requests with credentials: the browser still checks CORS on a fulfilled route
+const CORS = {
+  'access-control-allow-origin': APP_URL,
+  'access-control-allow-credentials': 'true',
+};
+const PREFLIGHT = {
+  ...CORS,
+  'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE',
+  'access-control-allow-headers': 'content-type',
+};
+
+export interface ApiRequest {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+type Reply = [status: number, body: unknown];
+
+export function player(id = 'u1', permissions = ['realm:motdit']): MeResponse {
+  return {
+    id,
+    email: `${id}@example.test`,
+    name: `Player ${id}`,
+    isEmailChecked: true,
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    roles: ['USER'],
+    permissions,
+  };
+}
+
+/** In-memory linked-me-api: one per test, holds the signed-in user. */
+export class FakeApi {
+  /** null: signed out, /auth/me and /auth/refresh answer 401. */
+  user: MeResponse | null = player();
+  /** Expired access token: every request but the refresh answers 401 without code. */
+  accessExpired = false;
+  /** Requests received, preflights excepted, in order. */
+  readonly requests: ApiRequest[] = [];
+  readonly #failures = new Map<string, Reply>();
+  readonly #hanging = new Set<string>();
+
+  async install(page: Page): Promise<void> {
+    await page.route(`${API_URL}/**`, (route) => this.#handle(route));
+  }
+
+  /** Requests received as `METHOD /path`. */
+  get calls(): string[] {
+    return this.requests.map(({ method, path }) => `${method} ${path}`);
+  }
+
+  /** Every later `method path` request answers this error; status 0 is a network failure. */
+  fail(method: string, path: string, status: number, body: unknown = {}): void {
+    this.#failures.set(`${method} ${path}`, [status, body]);
+  }
+
+  /** Every later `method path` request never gets an answer. */
+  hang(method: string, path: string): void {
+    this.#hanging.add(`${method} ${path}`);
+  }
+
+  async #handle(route: Route): Promise<void> {
+    const request = route.request();
+    const method = request.method();
+    if (method === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: PREFLIGHT });
+    }
+    const path = new URL(request.url()).pathname;
+    this.requests.push({ method, path, body: request.postDataJSON() });
+    if (this.#hanging.has(`${method} ${path}`)) {
+      return;
+    }
+    const failure = this.#failures.get(`${method} ${path}`);
+    if (failure?.[0] === 0) {
+      return route.abort('internetdisconnected');
+    }
+    const [status, json] = failure ?? this.#reply(method, path);
+    return route.fulfill({ status, json, headers: CORS });
+  }
+
+  #reply(method: string, path: string): Reply {
+    if (this.accessExpired && path !== '/auth/refresh') {
+      return [401, { message: 'Unauthorized' }];
+    }
+    switch (`${method} ${path}`) {
+      case 'GET /auth/me':
+        // No code: an expired access token, the app tries a refresh
+        return this.user ? [200, this.user] : [401, { message: 'Unauthorized' }];
+      case 'POST /auth/refresh':
+        if (!this.user) {
+          return [401, { code: 'auth.refresh.invalid_token' }];
+        }
+        this.accessExpired = false;
+        return [200, {}];
+      default:
+        return [404, { message: 'Not Found' }];
+    }
+  }
+}
