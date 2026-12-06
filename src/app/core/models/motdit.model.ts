@@ -34,9 +34,9 @@ export interface CurrentGame {
   elapsedMs: number; // displayed time at the last save; the running clock is not stored
 }
 
-export type GameStatus = 'playing' | 'won' | 'lost';
-
 export type GameResult = 'won' | 'lost' | 'abandoned';
+
+export type GameStatus = 'playing' | GameResult;
 
 /** Same shape as MotditGameDto in the API contract. */
 export interface FinishedGame {

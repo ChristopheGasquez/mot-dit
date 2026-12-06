@@ -1,0 +1,23 @@
+// Brand guidelines: main action in accent with a glow, the other ones in surface-strong
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--mdt-space-5);
+  border: 1px solid var(--mdt-color-line-strong);
+  border-radius: var(--mdt-radius-button);
+  background-color: var(--mdt-color-surface-strong);
+  color: var(--mdt-color-ink);
+  font: var(--mdt-font-button);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button--primary {
+  min-height: 56px;
+  border-color: transparent;
+  background-color: var(--mdt-color-accent);
+  box-shadow: var(--mdt-shadow-glow-accent);
+  color: var(--mdt-color-on-accent);
+}

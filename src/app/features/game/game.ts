@@ -1,8 +1,11 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { filter, tap } from 'rxjs';
 
+import { ConfirmService } from '../../core/services/confirm.service';
 import { GameService } from '../../core/services/game.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Toast } from '../../shared/components/toast/toast';
@@ -22,6 +25,8 @@ import { Timer } from './timer/timer';
   },
 })
 export class Game {
+  readonly #confirm = inject(ConfirmService);
+  readonly #destroyRef = inject(DestroyRef);
   readonly #dialog = inject(Dialog);
   readonly #toast = inject(ToastService);
 
@@ -36,7 +41,7 @@ export class Game {
   constructor() {
     // The clock counts only while the game shows (CA-41)
     this.service.resume();
-    inject(DestroyRef).onDestroy(() => this.service.pause());
+    this.#destroyRef.onDestroy(() => this.service.pause());
 
     // The end window opens once the last guess has turned over
     const router = inject(Router);
@@ -54,6 +59,18 @@ export class Game {
     } else {
       this.service.resume();
     }
+  }
+
+  /** After confirmation only; "Continue the game" leaves it as it was, clock included (CA-33). */
+  protected abandon(): void {
+    this.#confirm
+      .ask('confirm.abandon')
+      .pipe(
+        filter(Boolean),
+        tap(() => this.service.abandon()),
+        takeUntilDestroyed(this.#destroyRef),
+      )
+      .subscribe();
   }
 
   /** Plays the current row; a refused one is told and shakes (CA-10 to CA-12). */

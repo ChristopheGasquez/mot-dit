@@ -3,9 +3,11 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { of } from 'rxjs';
 
 import fr from '../../../../public/i18n/fr.json';
 import { CurrentGame, FinishedGame, GameStatus, LetterState } from '../../core/models/motdit.model';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { GameService } from '../../core/services/game.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Game } from './game';
@@ -33,6 +35,7 @@ function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
 describe('Game', () => {
   const game = signal<CurrentGame | null>(GAME);
   const show = vi.fn();
+  const ask = vi.fn();
   const service = {
     game,
     evaluations: signal<LetterState[][]>([]),
@@ -44,6 +47,7 @@ describe('Game', () => {
     typeLetter: vi.fn(),
     deleteLetter: vi.fn(),
     submit: vi.fn(),
+    abandon: vi.fn(),
     elapsedMs: vi.fn(() => 0),
     resume: vi.fn(),
     pause: vi.fn(),
@@ -53,6 +57,7 @@ describe('Game', () => {
     game.set(GAME);
     service.revealing.set(false);
     service.finished.set(null);
+    service.status.set('playing');
     vi.clearAllMocks();
     TestBed.configureTestingModule({
       imports: [
@@ -67,6 +72,7 @@ describe('Game', () => {
         provideRouter([]),
         { provide: GameService, useValue: service },
         { provide: ToastService, useValue: { message: signal(null), show } },
+        { provide: ConfirmService, useValue: { ask } },
       ],
     });
   });
@@ -303,6 +309,38 @@ describe('Game', () => {
       render();
 
       expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('abandon', () => {
+    function abandonButton(page: HTMLElement): HTMLButtonElement {
+      return page.querySelector('.game__abandon') as HTMLButtonElement;
+    }
+
+    it('abandons once confirmed (CA-32)', () => {
+      ask.mockReturnValue(of(true));
+      const page = render();
+
+      expect(abandonButton(page).getAttribute('aria-label')).toBe('Abandonner la partie');
+      abandonButton(page).click();
+
+      expect(ask).toHaveBeenCalledWith('confirm.abandon');
+      expect(service.abandon).toHaveBeenCalled();
+    });
+
+    it('goes on with the game when the player keeps it (CA-33)', () => {
+      ask.mockReturnValue(of(false));
+      const page = render();
+
+      abandonButton(page).click();
+
+      expect(service.abandon).not.toHaveBeenCalled();
+    });
+
+    it('cannot be abandoned once over', () => {
+      service.status.set('won');
+
+      expect(abandonButton(render()).disabled).toBe(true);
     });
   });
 });

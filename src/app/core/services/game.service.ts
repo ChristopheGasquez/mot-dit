@@ -6,6 +6,7 @@ import {
   Combo,
   CurrentGame,
   FinishedGame,
+  GameResult,
   GameStatus,
   GuessError,
   Lang,
@@ -64,6 +65,11 @@ export class GameService {
     const game = this.#game();
     if (!game) {
       return null;
+    }
+    // An abandoned game is over without a winning or a sixth guess
+    const finished = this.#finished();
+    if (finished?.id === game.id) {
+      return finished.result;
     }
     if (game.guesses.at(-1) === game.word) {
       return 'won';
@@ -149,6 +155,16 @@ export class GameService {
     return error;
   }
 
+  /** The game is lost, its word revealed and played (CA-32). */
+  abandon(): void {
+    const game = this.#game();
+    if (!this.#accepts(game)) {
+      return;
+    }
+    this.pause();
+    this.#finish({ ...game, elapsedMs: this.elapsedMs() }, 'abandoned');
+  }
+
   /** Displayed time: counted only while the game shows and goes on (CA-40, CA-41). */
   elapsedMs(): number {
     const counted = this.#game()?.elapsedMs ?? 0;
@@ -186,7 +202,7 @@ export class GameService {
   }
 
   /** A word is played once revealed: the game joins the games and its word the played ones. */
-  #finish(game: CurrentGame, result: 'won' | 'lost'): void {
+  #finish(game: CurrentGame, result: GameResult): void {
     const profile = this.#auth.session().profile;
     const durationSeconds = Math.min(
       Math.floor(game.elapsedMs / 1000),

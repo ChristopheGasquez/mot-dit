@@ -172,6 +172,31 @@ test('G7 a game won: the end window, then Replay (CA-30, CA-38) @mobile', async 
   await expect(page.getByRole('timer')).toHaveText(/^00:0/);
 });
 
+test('G8 abandon: kept after second thoughts, then lost (CA-32, CA-33)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  const abandon = page.getByRole('button', { name: 'Abandonner la partie' });
+
+  await abandon.click();
+  const confirm = page.getByRole('dialog', { name: 'Abandonner la partie ?' });
+  await confirm.getByRole('button', { name: 'Continuer la partie' }).click();
+  await expect(confirm).toBeHidden();
+  await page.keyboard.type('a');
+  await expect(row(page, 1).nth(1)).toHaveText('A');
+
+  await abandon.click();
+  await confirm.getByRole('button', { name: 'Abandonner', exact: true }).click();
+
+  const end = page.getByRole('dialog', { name: 'Perdu' });
+  await expect(end).toBeVisible();
+  await expect(end.getByRole('img', { name: 'Le mot était MAGASINS' })).toBeVisible();
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 

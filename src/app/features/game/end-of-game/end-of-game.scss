@@ -78,29 +78,3 @@
   flex-direction: column;
   gap: var(--mdt-space-3);
 }
-
-.end__replay,
-.end__home {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--mdt-radius-button);
-  font: var(--mdt-font-button);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.end__replay {
-  min-height: 56px;
-  border: none;
-  background-color: var(--mdt-color-accent);
-  box-shadow: var(--mdt-shadow-glow-accent);
-  color: var(--mdt-color-on-accent);
-}
-
-.end__home {
-  min-height: 48px;
-  border: 1px solid var(--mdt-color-line-strong);
-  background-color: var(--mdt-color-surface-strong);
-  color: var(--mdt-color-ink);
-}

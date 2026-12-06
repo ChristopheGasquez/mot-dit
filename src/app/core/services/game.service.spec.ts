@@ -420,5 +420,50 @@ describe('GameService', () => {
       expect(done).toHaveBeenCalled();
       expect(service.game()).toBeNull();
     });
+
+    it('keeps an abandoned game as lost with its word played (CA-32)', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      vi.advanceTimersByTime(30_000);
+      play('OUETS');
+
+      service.abandon();
+
+      expect(service.status()).toBe('abandoned');
+      expect(service.finished()).toMatchObject({
+        result: 'abandoned',
+        guesses: ['JOUETS'],
+        score: 0,
+        durationSeconds: 31,
+      });
+      expect(storage().games('guest')).toHaveLength(1);
+      expect(storage().played('guest')['fr-6']?.words).toEqual(['JARDIN']);
+    });
+
+    it('ignores any input once abandoned', () => {
+      service.start('fr', 6, true).subscribe();
+      service.abandon();
+
+      typeWord(service, 'ARDIN');
+      service.submit();
+
+      expect(service.game()?.input).toBe('J');
+      expect(service.game()?.guesses).toEqual([]);
+    });
+
+    it('abandons neither while revealing nor once over', () => {
+      service.start('fr', 6, true).subscribe();
+      typeWord(service, 'OUETS');
+      service.submit();
+
+      service.abandon();
+      expect(service.finished()).toBeNull();
+
+      vi.advanceTimersByTime(REVEAL_STEP_MS * 6);
+      play('ARDIN');
+      service.abandon();
+      expect(service.finished()?.result).toBe('won');
+      expect(storage().games('guest')).toHaveLength(1);
+    });
   });
 });
