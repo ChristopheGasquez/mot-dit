@@ -1,0 +1,16 @@
+// Placed by its parent: centered just above the element it is anchored to
+.toast {
+  position: absolute;
+  bottom: var(--mdt-space-4);
+  left: 50%;
+  padding: var(--mdt-space-3) var(--mdt-space-4);
+  border-radius: var(--mdt-radius-control);
+  background-color: var(--mdt-color-ink);
+  box-shadow: var(--mdt-shadow-toast);
+  color: var(--mdt-color-bg);
+  font: var(--mdt-font-body);
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

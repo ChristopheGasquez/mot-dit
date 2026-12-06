@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { MOTDIT } from '../../../core/models/motdit.constants';
@@ -24,6 +24,9 @@ export class Grid {
   readonly playing = input.required<boolean>();
   readonly revealing = input.required<boolean>();
   readonly revealed = input.required<number>();
+  readonly shaking = input(false);
+  /** The current row has stopped shaking. */
+  readonly shaken = output();
 
   protected readonly tries = MOTDIT.MAX_TRIES;
 
@@ -58,5 +61,12 @@ export class Grid {
         ? { letter: input[i], state: 'typed' }
         : { letter: '', state: i === input.length ? 'current' : 'empty' },
     );
+  }
+
+  protected onAnimationEnd(event: AnimationEvent): void {
+    // Tiles turning over bubble up here too
+    if (event.target === event.currentTarget) {
+      this.shaken.emit();
+    }
   }
 }

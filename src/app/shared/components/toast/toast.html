@@ -1,0 +1,4 @@
+<!-- Not a live region: LiveAnnouncer reads the message out, once -->
+@if (message(); as message) {
+  <div class="toast">{{ message.key | transloco }}</div>
+}
