@@ -1,0 +1,10 @@
+node_modules
+.git
+.angular
+dist
+coverage
+docs
+scripts/dictionaries/sources
+scripts/dictionaries/reports
+.dockerignore
+Dockerfile

@@ -5,6 +5,8 @@ on:
     branches:
       - develop
       - master
+  # Manual run: the whole CI on any branch, Docker steps included
+  workflow_dispatch:
   pull_request:
     branches:
       - develop
@@ -37,3 +39,20 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Release pull requests and manual runs only: about 2 minutes, for files that rarely change
+      - name: Docker image
+        if: github.base_ref == 'master' || github.event_name == 'workflow_dispatch'
+        run: docker build -t motdit .
+
+      # Startup script and nginx config: config.json written, API URL in the CSP, JSON compressed
+      - name: Docker smoke test
+        if: github.base_ref == 'master' || github.event_name == 'workflow_dispatch'
+        run: |
+          docker run -d --name motdit -p 8080:8080 -e PORT=8080 \
+            -e API_URL=https://api.example.test -e ADMIN_URL=https://admin.example.test motdit
+          sleep 2
+          curl -fsS http://localhost:8080/config.json | grep -q '"apiUrl": "https://api.example.test"'
+          curl -fsSI http://localhost:8080/ | grep -qi "connect-src 'self' https://api.example.test"
+          curl -fsSI http://localhost:8080/ | grep -qi "x-content-type-options: nosniff"
+          curl -fsS -H 'Accept-Encoding: gzip' -o /dev/null -D - http://localhost:8080/i18n/fr.json | grep -qi 'content-encoding: gzip'

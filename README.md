@@ -42,6 +42,19 @@ npm start   # http://localhost:4400
 
 Coverage thresholds (`angular.json`): statements 95 %, branches 90 %, functions 95 %, lines 95 %.
 
+## Deployment
+
+Railway, Docker multi-stage build (`node:24-alpine` → `nginx:alpine`).
+At startup, `docker-entrypoint.sh` sets the nginx port from `$PORT`, injects `API_URL` into the CSP `connect-src` and writes `config.json`:
+
+| Variable    | Example                              |
+| ----------- | ------------------------------------ |
+| `API_URL`   | `https://linked-me-api.gasquez.fr`   |
+| `ADMIN_URL` | `https://linked-me-admin.gasquez.fr` |
+
+The CSP is enforced (`Content-Security-Policy`); every response is sent with `X-Content-Type-Options: nosniff`; text responses (JSON, JS, CSS, SVG) are gzip-compressed.
+CI builds and smoke-tests the Docker image on pull requests to `master` (release) and on manual runs (`gh workflow run ci.yml --ref <branch>`).
+
 ## Git flow
 
 `feature/*` / `fix/*` → `develop` (squash merge, CI required) → `master` (merge commit, release tag `vX.Y.Z`).
