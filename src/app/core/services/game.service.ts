@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { map, Observable, Subscription, take, tap, timer } from 'rxjs';
+import { EMPTY, map, Observable, Subscription, take, tap, timer } from 'rxjs';
 
 import { MOTDIT } from '../models/motdit.constants';
 import {
@@ -92,6 +92,18 @@ export class GameService {
           elapsedMs: 0,
         });
       }),
+    );
+  }
+
+  /** A new game in the same language and length, at once on the game screen (CA-38). */
+  replay(): Observable<void> {
+    const game = this.#game();
+    if (!game) {
+      return EMPTY;
+    }
+    // The game screen stays: the clock starts here, not when it shows
+    return this.start(game.lang, game.wordLength, game.firstLetterGiven).pipe(
+      tap(() => this.resume()),
     );
   }
 

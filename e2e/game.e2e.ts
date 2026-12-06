@@ -145,6 +145,33 @@ test('G6 the screen reader text stays off screen', async ({ page }) => {
   await expect(announcer).toHaveCSS('width', '1px');
 });
 
+test('G7 a game won: the end window, then Replay (CA-30, CA-38) @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.getByRole('group', { name: 'Clavier AZERTY' }).waitFor();
+  for (const letter of 'AGASINS') {
+    await page.getByRole('button', { name: letter, exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Entrée' }).click();
+
+  const window = page.getByRole('dialog', { name: 'Bravo !' });
+  await expect(window).toBeVisible();
+  await expect(page).toHaveURL(/\/game\/end$/);
+  await expect(window.getByRole('img', { name: 'Le mot était MAGASINS' })).toBeVisible();
+  await expect(window.locator('.end__stat').first()).toHaveText(/1\/6/);
+  await expect(window.getByRole('button', { name: 'Rejouer' })).toBeFocused();
+
+  await window.getByRole('button', { name: 'Rejouer' }).click();
+
+  await expect(window).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(row(page, 0).first()).toHaveAttribute('data-state', 'typed');
+  await expect(row(page, 0).nth(1)).toHaveAttribute('data-state', 'current');
+  await expect(page.getByRole('timer')).toHaveText(/^00:0/);
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 

@@ -1,6 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { GameService } from '../../core/services/game.service';
@@ -11,7 +11,7 @@ import { Keyboard, KeyboardLayout } from './keyboard/keyboard';
 import { Timer } from './timer/timer';
 
 @Component({
-  imports: [RouterLink, TranslocoPipe, Grid, Keyboard, Timer, Toast],
+  imports: [RouterLink, RouterOutlet, TranslocoPipe, Grid, Keyboard, Timer, Toast],
   selector: 'app-game',
   styleUrl: './game.scss',
   templateUrl: './game.html',
@@ -37,6 +37,15 @@ export class Game {
     // The clock counts only while the game shows (CA-41)
     this.service.resume();
     inject(DestroyRef).onDestroy(() => this.service.pause());
+
+    // The end window opens once the last guess has turned over
+    const router = inject(Router);
+    const route = inject(ActivatedRoute);
+    effect(() => {
+      if (this.service.finished() && !this.service.revealing()) {
+        void untracked(() => router.navigate(['end'], { relativeTo: route }));
+      }
+    });
   }
 
   protected onVisibilityChange(): void {

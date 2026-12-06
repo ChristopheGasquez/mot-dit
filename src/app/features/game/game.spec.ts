@@ -1,11 +1,11 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
 import fr from '../../../../public/i18n/fr.json';
-import { CurrentGame, GameStatus, LetterState } from '../../core/models/motdit.model';
+import { CurrentGame, FinishedGame, GameStatus, LetterState } from '../../core/models/motdit.model';
 import { GameService } from '../../core/services/game.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Game } from './game';
@@ -38,6 +38,7 @@ describe('Game', () => {
     evaluations: signal<LetterState[][]>([]),
     status: signal<GameStatus | null>('playing'),
     revealing: signal(false),
+    finished: signal<FinishedGame | null>(null),
     revealed: signal(0),
     keyboard: signal(new Map<string, LetterState>([['J', 'correct']])),
     typeLetter: vi.fn(),
@@ -50,6 +51,8 @@ describe('Game', () => {
 
   beforeEach(() => {
     game.set(GAME);
+    service.revealing.set(false);
+    service.finished.set(null);
     vi.clearAllMocks();
     TestBed.configureTestingModule({
       imports: [
@@ -272,6 +275,34 @@ describe('Game', () => {
       window.dispatchEvent(new Event('pagehide'));
 
       expect(service.pause).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('end window', () => {
+    const OVER = { id: 'g1', result: 'won' } as FinishedGame;
+
+    it('opens once the last guess has turned over', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const fixture = TestBed.createComponent(Game);
+      fixture.detectChanges();
+
+      service.revealing.set(true);
+      service.finished.set(OVER);
+      fixture.detectChanges();
+      expect(navigate).not.toHaveBeenCalled();
+
+      service.revealing.set(false);
+      fixture.detectChanges();
+      expect(navigate).toHaveBeenCalledOnce();
+      expect(navigate.mock.calls[0][0]).toEqual(['end']);
+    });
+
+    it('stays closed while the game goes on', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      render();
+
+      expect(navigate).not.toHaveBeenCalled();
     });
   });
 });

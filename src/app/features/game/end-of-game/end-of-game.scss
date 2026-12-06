@@ -1,0 +1,106 @@
+.end__title {
+  margin: 0;
+  font: var(--mdt-font-window-title);
+  text-align: center;
+}
+
+.end__word {
+  display: flex;
+  justify-content: center;
+  gap: var(--mdt-space-1);
+  margin: 0;
+}
+
+.end__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--mdt-radius-tile);
+  background-color: var(--mdt-color-key);
+  color: var(--mdt-color-ink);
+  font: var(--mdt-font-key);
+}
+
+[data-result='won'] .end__tile {
+  background-color: var(--mdt-color-correct);
+  box-shadow: var(--mdt-shadow-glow-correct);
+  color: var(--mdt-color-on-correct);
+}
+
+.end__stats {
+  display: flex;
+  gap: var(--mdt-space-3);
+  margin: 0;
+}
+
+// The value above its label, the label first for screen readers
+.end__stat {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: var(--mdt-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--mdt-radius-control);
+  background-color: var(--mdt-color-surface-strong);
+
+  dt {
+    color: var(--mdt-color-muted);
+    font: var(--mdt-font-small);
+  }
+
+  dd {
+    margin: 0;
+    font: var(--mdt-font-window-title);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.end__stat--score {
+  border-color: var(--mdt-color-accent);
+
+  dd {
+    color: var(--mdt-color-accent-text);
+  }
+}
+
+.end__invite {
+  margin: 0;
+  color: var(--mdt-color-muted);
+  font: var(--mdt-font-small);
+  text-align: center;
+}
+
+.end__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mdt-space-3);
+}
+
+.end__replay,
+.end__home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mdt-radius-button);
+  font: var(--mdt-font-button);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.end__replay {
+  min-height: 56px;
+  border: none;
+  background-color: var(--mdt-color-accent);
+  box-shadow: var(--mdt-shadow-glow-accent);
+  color: var(--mdt-color-on-accent);
+}
+
+.end__home {
+  min-height: 48px;
+  border: 1px solid var(--mdt-color-line-strong);
+  background-color: var(--mdt-color-surface-strong);
+  color: var(--mdt-color-ink);
+}
