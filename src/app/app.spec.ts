@@ -11,16 +11,25 @@ class Page {}
 
 describe('App', () => {
   beforeEach(async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
     await TestBed.configureTestingModule({
       imports: [App],
       providers: appConfig.providers,
     }).compileComponents();
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it('renders the router outlet', () => {
     const fixture = TestBed.createComponent(App);
 
     expect((fixture.nativeElement as HTMLElement).querySelector('router-outlet')).toBeTruthy();
+  });
+
+  it('sets the page language from the browser', () => {
+    TestBed.createComponent(App);
+    // jsdom reports en-US
+    expect(document.documentElement.lang).toBe('en');
   });
 });
 
