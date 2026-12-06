@@ -1,0 +1,19 @@
+// One value per text style of the brand guidelines, for the `font` shorthand
+:root {
+  --mdt-font-family: 'Space Grotesk Variable', system-ui, sans-serif;
+
+  --mdt-font-brand: 700 2rem/2.25rem var(--mdt-font-family); // 32/36 px
+  --mdt-font-window-title: 700 1.625rem/1.875rem var(--mdt-font-family); // 26/30 px
+  --mdt-font-screen-title: 700 1.25rem/1.625rem var(--mdt-font-family); // 20/26 px
+  --mdt-font-tile: 700 1.6875rem/1 var(--mdt-font-family); // 27 px
+  --mdt-font-tile-desktop: 700 2.125rem/1 var(--mdt-font-family); // 34 px
+  --mdt-font-key: 700 1.25rem/1 var(--mdt-font-family); // 20 px
+  --mdt-font-timer: 700 0.9375rem/1.25rem var(--mdt-font-family); // 15/20 px, tabular figures
+  --mdt-font-button: 700 1.125rem/1.5rem var(--mdt-font-family); // 18/24 px
+  --mdt-font-body: 500 0.9375rem/1.375rem var(--mdt-font-family); // 15/22 px
+  --mdt-font-small: 500 0.8125rem/1.125rem var(--mdt-font-family); // 13/18 px
+  --mdt-font-label: 600 0.75rem/1rem var(--mdt-font-family); // 12/16 px, uppercase
+
+  --mdt-letter-spacing-brand: 4px;
+  --mdt-letter-spacing-label: 1.5px;
+}

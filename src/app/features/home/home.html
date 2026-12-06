@@ -1,0 +1,44 @@
+<main class="home">
+  <img
+    class="home__logo"
+    src="logo.svg"
+    alt="Mot Dit" />
+  @if (auth.signedIn()) {
+    <p>{{ 'home.greeting' | transloco: { name: auth.session().name } }}</p>
+    @if (auth.reconnectNeeded()) {
+      <p>{{ 'account.sessionExpired' | transloco }}</p>
+      <a
+        class="home__button"
+        [href]="auth.loginUrl"
+        >{{ 'account.reconnect' | transloco }}</a
+      >
+    }
+    <button
+      type="button"
+      class="home__button"
+      [disabled]="!online()"
+      (click)="signOut()">
+      {{ 'common.signOut' | transloco }}
+    </button>
+    @if (!online()) {
+      <p>{{ 'settings.needsConnection' | transloco }}</p>
+    }
+  } @else {
+    <p>{{ 'home.taglineGuest' | transloco }}</p>
+    @if (online()) {
+      <a
+        class="home__button"
+        [href]="auth.loginUrl"
+        >{{ 'common.signIn' | transloco }}</a
+      >
+    } @else {
+      <p>{{ 'home.signInOffline' | transloco }}</p>
+    }
+    @if (auth.accessDenied()) {
+      <p role="alert">{{ 'account.accessDenied' | transloco }}</p>
+    }
+  }
+  @if (signOutFailed()) {
+    <p role="alert">{{ 'account.signOutError' | transloco }}</p>
+  }
+</main>

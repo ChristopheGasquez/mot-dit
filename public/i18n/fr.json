@@ -1,0 +1,246 @@
+{
+  "common": {
+    "appName": "Mot Dit",
+    "close": "Fermer",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "yes": "Oui",
+    "no": "Non",
+    "later": "Plus tard",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "languages": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "languageShort": {
+      "fr": "FR",
+      "en": "EN"
+    },
+    "letters_one": "{{count}} lettre",
+    "letters_other": "{{count}} lettres"
+  },
+  "header": {
+    "a11y": {
+      "backHome": "Retour à l'accueil",
+      "timer": "Temps écoulé",
+      "lengthTag": "{{language}}, {{count}} lettres",
+      "soundOff": "Couper le son",
+      "soundOn": "Activer le son",
+      "playerMenu": "Menu du joueur",
+      "signIn": "Se connecter",
+      "stats": "Statistiques",
+      "rules": "Règles",
+      "settings": "Paramètres",
+      "pendingSync": "Données en attente de synchronisation"
+    },
+    "lengthTag": "{{language}} · {{count}}"
+  },
+  "home": {
+    "taglineGuest": "Connectez-vous pour enregistrer votre progression.",
+    "greeting": "Bonjour {{name}} !",
+    "wordLanguage": "Langue des mots",
+    "wordLength": "Longueur du mot",
+    "play": "Jouer",
+    "resume": "Reprendre",
+    "signInOffline": "Connexion disponible en ligne uniquement"
+  },
+  "game": {
+    "keyboard": {
+      "enter": "Entrée",
+      "a11y": {
+        "label": "Clavier {{layout}}",
+        "enter": "Valider",
+        "delete": "Effacer"
+      }
+    },
+    "messages": {
+      "tooShort": "Pas assez de lettres",
+      "unknownWord": "Mot inconnu",
+      "alreadyTried": "Déjà proposé"
+    },
+    "a11y": {
+      "grid": "Grille, {{tries}} essais de {{length}} lettres",
+      "attempt": "Essai {{number}} : {{letters}}",
+      "letterCorrect": "{{letter}} bien placée",
+      "letterPresent": "{{letter}} mal placée",
+      "letterAbsent": "{{letter}} absente"
+    }
+  },
+  "playerMenu": {
+    "stats": "Statistiques",
+    "settings": "Paramètres",
+    "rules": "Règles",
+    "abandon": "Abandonner la partie",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter"
+  },
+  "end": {
+    "win": "Bravo !",
+    "lose": "Perdu",
+    "a11y": {
+      "wordWas": "Le mot était {{word}}"
+    },
+    "tries": "essais",
+    "triesValue": "{{used}}/{{max}}",
+    "time": "temps",
+    "score": "score",
+    "total": "Total cumulé",
+    "newRecord": "Nouveau record",
+    "guestInvite": "Connectez-vous pour sauvegarder vos scores",
+    "replay": "Rejouer",
+    "stats": "Statistiques",
+    "home": "Accueil"
+  },
+  "rules": {
+    "title": "Comment jouer",
+    "items": {
+      "goal": "Trouvez le mot en 6 essais.",
+      "validWord": "Chaque essai est un mot existant, de la bonne longueur.",
+      "firstLetter": "La première lettre est donnée (désactivable dans les paramètres)."
+    },
+    "exampleTitle": "Exemple",
+    "exampleCorrect": "{{letter}} est dans le mot, à la bonne place.",
+    "examplePresent": "{{letter}} est dans le mot, à une autre place.",
+    "exampleAbsent": "{{letters}} ne sont pas dans le mot.",
+    "scoreTitle": "Score",
+    "scoreText": "Plus le mot est long, trouvé vite et en peu d'essais, plus le score est élevé. Bonus de 20 % sans première lettre. Connectez-vous pour sauvegarder vos scores.",
+    "start": "C'est parti"
+  },
+  "stats": {
+    "title": "Statistiques",
+    "filters": {
+      "allLengths": "Toutes"
+    },
+    "kpi": {
+      "played": "parties",
+      "winRate": "victoires",
+      "currentStreak": "série en cours",
+      "bestStreak": "meilleure série",
+      "averageTime": "temps moyen",
+      "bestTime": "meilleur temps",
+      "totalScore": "score total",
+      "bestScore": "meilleur score"
+    },
+    "distributionTitle": "Répartition des essais",
+    "distributionLost": "×",
+    "historyTitle": "Historique",
+    "result": {
+      "won_one": "Gagné en {{count}} essai",
+      "won_other": "Gagné en {{count}} essais",
+      "lost": "Perdu",
+      "abandoned": "Abandon"
+    },
+    "firstLetterGiven": "1re lettre",
+    "firstLetterNotGiven": "sans 1re lettre",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "empty": "Aucune partie pour ces filtres",
+    "offlineUnavailable": "Statistiques disponibles en ligne"
+  },
+  "statsGuest": {
+    "title": "Vos statistiques vous attendent",
+    "text": "Connectez-vous pour suivre vos statistiques, votre historique et vos scores, sur tous vos appareils.",
+    "pending_one": "Votre partie déjà jouée sera ajoutée à votre compte.",
+    "pending_other": "Vos {{count}} parties déjà jouées seront ajoutées à votre compte.",
+    "signIn": "Se connecter",
+    "later": "Plus tard"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "sections": {
+      "game": "Jeu",
+      "display": "Affichage",
+      "soundAndVibration": "Sons et vibrations",
+      "account": "Compte"
+    },
+    "firstLetter": "Première lettre donnée",
+    "firstLetterNextGame": "S'applique à la prochaine partie",
+    "keyboard": "Clavier",
+    "keyboardAuto": "Auto",
+    "keyboardAzerty": "AZERTY",
+    "keyboardQwerty": "QWERTY",
+    "interfaceLanguage": "Langue",
+    "reducedMotion": "Animations réduites",
+    "system": "Système",
+    "yes": "Oui",
+    "no": "Non",
+    "sounds": "Sons",
+    "vibrations": "Vibrations",
+    "signIn": "Se connecter",
+    "signedInAs": "Connecté en tant que {{name}}",
+    "myProfile": "Mon profil",
+    "signOut": "Se déconnecter",
+    "reset": "Réinitialiser statistiques et historique",
+    "needsConnection": "Nécessite une connexion",
+    "about": "À propos"
+  },
+  "about": {
+    "title": "À propos",
+    "version": "Version {{version}}",
+    "dictionaries": "Dictionnaires",
+    "dictionariesText": "Listes de mots générées à partir de Lexique 4 (Boris New, Christophe Pallier et al., lexique.org), de SCOWL (Kevin Atkinson) et de wordfreq (Robyn Speer). Elles sont diffusées sous licence CC BY-SA 4.0.",
+    "credits": "Crédits",
+    "dataNote": "Sans compte, vos parties sont gardées sur cet appareil : si le navigateur efface les données du site, celles qui ne sont pas rattachées à un compte sont perdues."
+  },
+  "confirm": {
+    "abandon": {
+      "title": "Abandonner la partie ?",
+      "text": "Elle comptera comme une défaite et le mot sera révélé.",
+      "confirm": "Abandonner",
+      "cancel": "Continuer la partie"
+    },
+    "changeSettings": {
+      "title": "Changer de réglages ?",
+      "text": "La partie en cours sera abandonnée : elle comptera comme une défaite et le mot sera révélé.",
+      "confirm": "Abandonner et changer",
+      "cancel": "Continuer la partie"
+    },
+    "signOut": {
+      "title": "Se déconnecter ?",
+      "text": "Vos données de jeu seront retirées de cet appareil. Vous les retrouverez en vous reconnectant.",
+      "unsynced_one": "1 partie non synchronisée sera perdue.",
+      "unsynced_other": "{{count}} parties non synchronisées seront perdues.",
+      "confirm": "Se déconnecter",
+      "cancel": "Annuler"
+    },
+    "reset": {
+      "title": "Réinitialiser statistiques et historique ?",
+      "text": "Statistiques, historique, scores et mots joués seront effacés sur cet appareil et dans votre compte.",
+      "confirm": "Continuer",
+      "cancel": "Annuler"
+    },
+    "resetFinal": {
+      "title": "Action définitive",
+      "text": "Effacer toutes vos données de jeu ?",
+      "confirm": "Tout effacer",
+      "cancel": "Annuler"
+    }
+  },
+  "account": {
+    "attach": {
+      "title_one": "Rattacher votre partie à votre compte ?",
+      "title_other": "Rattacher vos {{count}} parties à votre compte ?",
+      "text": "Elles seront ajoutées à votre historique et à vos scores.",
+      "yes": "Oui, les rattacher",
+      "no": "Non"
+    },
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous pour synchroniser vos parties.",
+    "reconnect": "Se reconnecter",
+    "resetError": "La réinitialisation n'a pas abouti. Réessayez.",
+    "retry": "Réessayer",
+    "accessDenied": "Votre compte n'a pas accès à Mot Dit. Vous jouez en invité.",
+    "signOutError": "La déconnexion n'a pas abouti. Réessayez."
+  },
+  "app": {
+    "updateAvailable": "Nouvelle version disponible",
+    "reload": "Recharger"
+  },
+  "api": {
+    "network": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+    "unknown": "Une erreur est survenue. Réessayez.",
+    "throttle": {
+      "too_many_requests": "Trop de requêtes. Réessayez dans {{retryAfter}} s."
+    }
+  }
+}

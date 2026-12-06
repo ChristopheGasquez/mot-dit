@@ -1,0 +1,246 @@
+{
+  "common": {
+    "appName": "Mot Dit",
+    "close": "Close",
+    "back": "Back",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No",
+    "later": "Later",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "languages": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "languageShort": {
+      "fr": "FR",
+      "en": "EN"
+    },
+    "letters_one": "{{count}} letter",
+    "letters_other": "{{count}} letters"
+  },
+  "header": {
+    "a11y": {
+      "backHome": "Back to home",
+      "timer": "Elapsed time",
+      "lengthTag": "{{language}}, {{count}} letters",
+      "soundOff": "Mute sound",
+      "soundOn": "Turn sound on",
+      "playerMenu": "Player menu",
+      "signIn": "Sign in",
+      "stats": "Statistics",
+      "rules": "Rules",
+      "settings": "Settings",
+      "pendingSync": "Data waiting to sync"
+    },
+    "lengthTag": "{{language}} · {{count}}"
+  },
+  "home": {
+    "taglineGuest": "Sign in to save your progress.",
+    "greeting": "Hi {{name}}!",
+    "wordLanguage": "Word language",
+    "wordLength": "Word length",
+    "play": "Play",
+    "resume": "Resume",
+    "signInOffline": "Sign-in is only available online"
+  },
+  "game": {
+    "keyboard": {
+      "enter": "Enter",
+      "a11y": {
+        "label": "{{layout}} keyboard",
+        "enter": "Submit",
+        "delete": "Delete"
+      }
+    },
+    "messages": {
+      "tooShort": "Not enough letters",
+      "unknownWord": "Not in word list",
+      "alreadyTried": "Already tried"
+    },
+    "a11y": {
+      "grid": "Grid, {{tries}} tries of {{length}} letters",
+      "attempt": "Try {{number}}: {{letters}}",
+      "letterCorrect": "{{letter}} correct",
+      "letterPresent": "{{letter}} in the word, wrong spot",
+      "letterAbsent": "{{letter}} not in the word"
+    }
+  },
+  "playerMenu": {
+    "stats": "Statistics",
+    "settings": "Settings",
+    "rules": "Rules",
+    "abandon": "Give up this game",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "end": {
+    "win": "Well done!",
+    "lose": "Too bad",
+    "a11y": {
+      "wordWas": "The word was {{word}}"
+    },
+    "tries": "tries",
+    "triesValue": "{{used}}/{{max}}",
+    "time": "time",
+    "score": "score",
+    "total": "Total score",
+    "newRecord": "New record",
+    "guestInvite": "Sign in to save your scores",
+    "replay": "Play again",
+    "stats": "Statistics",
+    "home": "Home"
+  },
+  "rules": {
+    "title": "How to play",
+    "items": {
+      "goal": "Find the word in 6 tries.",
+      "validWord": "Each try must be a real word of the right length.",
+      "firstLetter": "The first letter is given (you can turn this off in Settings)."
+    },
+    "exampleTitle": "Example",
+    "exampleCorrect": "{{letter}} is in the word, in the right spot.",
+    "examplePresent": "{{letter}} is in the word, in another spot.",
+    "exampleAbsent": "{{letters}} are not in the word.",
+    "scoreTitle": "Score",
+    "scoreText": "The longer the word, the faster you find it and the fewer tries you use, the higher your score. 20% bonus without the first letter. Sign in to save your scores.",
+    "start": "Let's go"
+  },
+  "stats": {
+    "title": "Statistics",
+    "filters": {
+      "allLengths": "All"
+    },
+    "kpi": {
+      "played": "played",
+      "winRate": "wins",
+      "currentStreak": "current streak",
+      "bestStreak": "best streak",
+      "averageTime": "average time",
+      "bestTime": "best time",
+      "totalScore": "total score",
+      "bestScore": "best score"
+    },
+    "distributionTitle": "Guess distribution",
+    "distributionLost": "×",
+    "historyTitle": "History",
+    "result": {
+      "won_one": "Won in {{count}} try",
+      "won_other": "Won in {{count}} tries",
+      "lost": "Lost",
+      "abandoned": "Gave up"
+    },
+    "firstLetterGiven": "first letter",
+    "firstLetterNotGiven": "no first letter",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "empty": "No games for these filters",
+    "offlineUnavailable": "Statistics available online"
+  },
+  "statsGuest": {
+    "title": "Your statistics are waiting",
+    "text": "Sign in to track your statistics, history and scores on all your devices.",
+    "pending_one": "The game you already played will be added to your account.",
+    "pending_other": "The {{count}} games you already played will be added to your account.",
+    "signIn": "Sign in",
+    "later": "Later"
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "game": "Game",
+      "display": "Display",
+      "soundAndVibration": "Sound and vibration",
+      "account": "Account"
+    },
+    "firstLetter": "First letter given",
+    "firstLetterNextGame": "Applies to the next game",
+    "keyboard": "Keyboard",
+    "keyboardAuto": "Auto",
+    "keyboardAzerty": "AZERTY",
+    "keyboardQwerty": "QWERTY",
+    "interfaceLanguage": "Language",
+    "reducedMotion": "Reduced motion",
+    "system": "System",
+    "yes": "Yes",
+    "no": "No",
+    "sounds": "Sound",
+    "vibrations": "Vibration",
+    "signIn": "Sign in",
+    "signedInAs": "Signed in as {{name}}",
+    "myProfile": "My profile",
+    "signOut": "Sign out",
+    "reset": "Reset statistics and history",
+    "needsConnection": "Requires a connection",
+    "about": "About"
+  },
+  "about": {
+    "title": "About",
+    "version": "Version {{version}}",
+    "dictionaries": "Dictionaries",
+    "dictionariesText": "Word lists generated from Lexique 4 (Boris New, Christophe Pallier et al., lexique.org), SCOWL (Kevin Atkinson) and wordfreq (Robyn Speer). They are distributed under the CC BY-SA 4.0 license.",
+    "credits": "Credits",
+    "dataNote": "Without an account, your games are kept on this device: if your browser clears site data, games not linked to an account are lost."
+  },
+  "confirm": {
+    "abandon": {
+      "title": "Give up this game?",
+      "text": "It will count as a loss and the word will be revealed.",
+      "confirm": "Give up",
+      "cancel": "Keep playing"
+    },
+    "changeSettings": {
+      "title": "Change settings?",
+      "text": "The current game will be given up: it will count as a loss and the word will be revealed.",
+      "confirm": "Give up and change",
+      "cancel": "Keep playing"
+    },
+    "signOut": {
+      "title": "Sign out?",
+      "text": "Your game data will be removed from this device. You will get it back when you sign in again.",
+      "unsynced_one": "1 game not yet synced will be lost.",
+      "unsynced_other": "{{count}} games not yet synced will be lost.",
+      "confirm": "Sign out",
+      "cancel": "Cancel"
+    },
+    "reset": {
+      "title": "Reset statistics and history?",
+      "text": "Statistics, history, scores and played words will be erased on this device and in your account.",
+      "confirm": "Continue",
+      "cancel": "Cancel"
+    },
+    "resetFinal": {
+      "title": "This cannot be undone",
+      "text": "Erase all your game data?",
+      "confirm": "Erase everything",
+      "cancel": "Cancel"
+    }
+  },
+  "account": {
+    "attach": {
+      "title_one": "Link your game to your account?",
+      "title_other": "Link your {{count}} games to your account?",
+      "text": "They will be added to your history and scores.",
+      "yes": "Yes, link them",
+      "no": "No"
+    },
+    "sessionExpired": "Your session has expired. Sign in again to sync your games.",
+    "reconnect": "Sign in again",
+    "resetError": "The reset did not go through. Please try again.",
+    "retry": "Try again",
+    "accessDenied": "Your account does not have access to Mot Dit. You are playing as a guest.",
+    "signOutError": "Sign-out did not go through. Please try again."
+  },
+  "app": {
+    "updateAvailable": "New version available",
+    "reload": "Reload"
+  },
+  "api": {
+    "network": "Unable to connect. Check your network and try again.",
+    "unknown": "Something went wrong. Please try again.",
+    "throttle": {
+      "too_many_requests": "Too many requests. Try again in {{retryAfter}} s."
+    }
+  }
+}

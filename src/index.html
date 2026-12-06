@@ -1,13 +1,36 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <title>Motdit</title>
+    <title>Mot Dit</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1" />
+    <meta
+      name="theme-color"
+      content="#170C2B" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="favicon.svg" />
+    <link
+      rel="apple-touch-icon"
+      href="icons/apple-touch-icon.png" />
+    <link
+      rel="manifest"
+      href="manifest.webmanifest" />
   </head>
   <body>
     <app-root></app-root>
+    <!-- Until the first page (removed by the app) -->
+    <div
+      class="app-loader"
+      role="status">
+      <img
+        class="app-loader__logo"
+        src="logo.svg"
+        alt="Mot Dit" />
+    </div>
   </body>
 </html>
