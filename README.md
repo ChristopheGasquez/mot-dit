@@ -12,6 +12,8 @@ Signing in through [linked-me-admin](https://linked-me-admin.gasquez.fr) keeps s
 ### Prerequisites
 
 - Node.js 24 (`.nvmrc`; CI and Docker use Node 24)
+- linked-me API 4.1.0+ on `http://localhost:3000` and linked-me-admin on `http://localhost:4200`,
+  with `http://localhost:4400` declared in the API `APP_ORIGINS` and the admin `RETURN_URL_ORIGINS`
 
 > **macOS < 14**: if the build hangs, set `NG_BUILD_SASS_EMBEDDED=false`.
 
@@ -20,6 +22,23 @@ Signing in through [linked-me-admin](https://linked-me-admin.gasquez.fr) keeps s
 ```bash
 npm install
 ```
+
+### Configuration
+
+The app loads `public/config.json` at startup (`provideAppInitializer`). The file is git-ignored: create it after cloning.
+Without it (or offline before the service worker has it), the app still starts, as a guest.
+
+```json
+{
+  "apiUrl": "http://localhost:3000",
+  "adminUrl": "http://localhost:4200"
+}
+```
+
+| Key        | Description                                           |
+| ---------- | ----------------------------------------------------- |
+| `apiUrl`   | Base URL of the linked-me API                         |
+| `adminUrl` | Base URL of linked-me-admin (sign-in redirect target) |
 
 ### Run
 

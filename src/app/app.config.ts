@@ -10,6 +10,7 @@ import { provideRouter } from '@angular/router';
 import { provideTransloco, TranslocoConfig } from '@jsverse/transloco';
 
 import { routes } from './app.routes';
+import { AppConfigService } from './core/services/app-config.service';
 import { LanguageService } from './core/services/language.service';
 import { TranslocoHttpLoader } from './core/services/transloco-loader.service';
 
@@ -35,5 +36,6 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(LanguageService);
     }),
+    provideAppInitializer(() => inject(AppConfigService).load()),
   ],
 };
