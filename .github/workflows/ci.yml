@@ -50,6 +50,7 @@ jobs:
       - name: Docker smoke test
         if: github.base_ref == 'master' || github.event_name == 'workflow_dispatch'
         run: |
+          set -x
           docker run -d --name motdit -p 8080:8080 -e PORT=8080 \
             -e API_URL=https://api.example.test -e ADMIN_URL=https://admin.example.test motdit
           sleep 2
