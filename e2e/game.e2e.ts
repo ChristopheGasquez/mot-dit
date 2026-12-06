@@ -15,6 +15,14 @@ function row(page: Page, index: number) {
   return page.locator('.grid__row').nth(index).locator('.grid__tile');
 }
 
+/** The page as if the app went to the background, or back. */
+async function setHidden(page: Page, hidden: boolean): Promise<void> {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { value, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/dict/fr-8.json', (route) => route.fulfill({ json: DICTIONARY }));
 });
@@ -99,6 +107,28 @@ test('G4 refused guesses: told, no try used (CA-10 to CA-12)', async ({ page }) 
 
   await expect(row(page, 1)).toHaveText([...'MOUTARDE']);
   await expect(row(page, 2).first()).toHaveAttribute('data-state', 'locked');
+});
+
+test('G5 the clock counts only while the game shows (CA-40, CA-41)', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveText('00:00');
+
+  // From here on, time only moves when the test says so (the pause itself may count 1 s)
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 1000);
+  await page.clock.runFor('02:05');
+  await expect(timer).toHaveText(/^02:0[56]$/);
+
+  // 10 minutes in the background are not counted
+  await setHidden(page, true);
+  await page.clock.runFor('10:00');
+  await setHidden(page, false);
+  await page.clock.runFor(500);
+
+  await expect(timer).toHaveText(/^02:0[5-7]$/);
 });
 
 test('G2 /game without a game goes back home', async ({ page }) => {

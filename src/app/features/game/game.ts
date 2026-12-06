@@ -1,5 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -8,13 +8,18 @@ import { ToastService } from '../../core/services/toast.service';
 import { Toast } from '../../shared/components/toast/toast';
 import { Grid } from './grid/grid';
 import { Keyboard, KeyboardLayout } from './keyboard/keyboard';
+import { Timer } from './timer/timer';
 
 @Component({
-  imports: [RouterLink, TranslocoPipe, Grid, Keyboard, Toast],
+  imports: [RouterLink, TranslocoPipe, Grid, Keyboard, Timer, Toast],
   selector: 'app-game',
   styleUrl: './game.scss',
   templateUrl: './game.html',
-  host: { '(document:keydown)': 'onKeydown($event)' },
+  host: {
+    '(document:keydown)': 'onKeydown($event)',
+    '(document:visibilitychange)': 'onVisibilityChange()',
+    '(window:pagehide)': 'service.pause()',
+  },
 })
 export class Game {
   readonly #dialog = inject(Dialog);
@@ -27,6 +32,20 @@ export class Game {
   protected readonly layout = computed<KeyboardLayout>(() =>
     this.service.game()?.lang === 'en' ? 'qwerty' : 'azerty',
   );
+
+  constructor() {
+    // The clock counts only while the game shows (CA-41)
+    this.service.resume();
+    inject(DestroyRef).onDestroy(() => this.service.pause());
+  }
+
+  protected onVisibilityChange(): void {
+    if (document.hidden) {
+      this.service.pause();
+    } else {
+      this.service.resume();
+    }
+  }
 
   /** Plays the current row; a refused one is told and shakes (CA-10 to CA-12). */
   protected submit(): void {

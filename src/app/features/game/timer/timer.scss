@@ -1,0 +1,9 @@
+.timer {
+  display: inline-block;
+  padding: var(--mdt-space-1) var(--mdt-space-3);
+  border-radius: var(--mdt-radius-control);
+  background-color: var(--mdt-color-surface);
+  color: var(--mdt-color-accent-text);
+  font: var(--mdt-font-timer);
+  font-variant-numeric: tabular-nums;
+}

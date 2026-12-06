@@ -225,4 +225,77 @@ describe('GameService', () => {
     vi.advanceTimersByTime(REVEAL_STEP_MS * 6);
     expect(service.revealed()).toBe(0);
   });
+
+  describe('clock', () => {
+    const MINUTE = 60_000;
+
+    it('counts nothing until the game shows, then counts (CA-40)', () => {
+      service.start('fr', 6, true).subscribe();
+      vi.advanceTimersByTime(MINUTE);
+      expect(service.elapsedMs()).toBe(0);
+
+      service.resume();
+      vi.advanceTimersByTime(125_000);
+
+      expect(service.elapsedMs()).toBe(125_000);
+    });
+
+    it('counts nothing while the game is hidden (CA-41)', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      vi.advanceTimersByTime(125_000);
+
+      service.pause();
+      vi.advanceTimersByTime(10 * MINUTE);
+      expect(service.elapsedMs()).toBe(125_000);
+      expect(service.game()?.elapsedMs).toBe(125_000);
+
+      service.resume();
+      vi.advanceTimersByTime(5000);
+      expect(service.elapsedMs()).toBe(130_000);
+    });
+
+    it('keeps counting when resumed twice', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      vi.advanceTimersByTime(MINUTE);
+
+      service.resume();
+
+      expect(service.elapsedMs()).toBe(MINUTE);
+    });
+
+    it('stops when the game is won', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      vi.advanceTimersByTime(MINUTE);
+
+      play('ARDIN');
+      service.resume();
+      vi.advanceTimersByTime(MINUTE);
+
+      expect(service.elapsedMs()).toBe(MINUTE);
+    });
+
+    it('stops when the game is lost', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      ['OUETS', 'AUNES', 'UMEAU', 'OUEUR', 'ETONS', 'UPONS'].forEach(play);
+      const lostAt = service.elapsedMs();
+
+      vi.advanceTimersByTime(MINUTE);
+
+      expect(service.elapsedMs()).toBe(lostAt);
+    });
+
+    it('starts from zero on a new game', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      vi.advanceTimersByTime(MINUTE);
+
+      service.start('fr', 6, true).subscribe();
+
+      expect(service.elapsedMs()).toBe(0);
+    });
+  });
 });

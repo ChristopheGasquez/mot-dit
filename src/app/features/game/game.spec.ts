@@ -43,6 +43,9 @@ describe('Game', () => {
     typeLetter: vi.fn(),
     deleteLetter: vi.fn(),
     submit: vi.fn(),
+    elapsedMs: vi.fn(() => 0),
+    resume: vi.fn(),
+    pause: vi.fn(),
   };
 
   beforeEach(() => {
@@ -230,5 +233,45 @@ describe('Game', () => {
 
     expect(show).not.toHaveBeenCalled();
     expect(page.querySelector('.grid__row--shake')).toBeNull();
+  });
+
+  describe('clock', () => {
+    function setHidden(hidden: boolean): void {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    afterEach(() => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    });
+
+    it('runs while the game shows (CA-40)', () => {
+      const fixture = TestBed.createComponent(Game);
+      fixture.detectChanges();
+      expect(service.resume).toHaveBeenCalledOnce();
+      expect(fixture.nativeElement.querySelector('.timer')?.textContent?.trim()).toBe('00:00');
+
+      fixture.destroy();
+      expect(service.pause).toHaveBeenCalledOnce();
+    });
+
+    it('stops while the page is hidden (CA-41)', () => {
+      render();
+      service.resume.mockClear();
+
+      setHidden(true);
+      expect(service.pause).toHaveBeenCalledOnce();
+
+      setHidden(false);
+      expect(service.resume).toHaveBeenCalledOnce();
+    });
+
+    it('stops when the page is left', () => {
+      render();
+
+      window.dispatchEvent(new Event('pagehide'));
+
+      expect(service.pause).toHaveBeenCalledOnce();
+    });
   });
 });
