@@ -1,6 +1,7 @@
 import { ApplicationInitStatus, Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationCancel, provideRouter, Router } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs/operators';
 
 import { App } from './app';
@@ -26,6 +27,10 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
 
     expect((fixture.nativeElement as HTMLElement).querySelector('router-outlet')).toBeTruthy();
+  });
+
+  it('leaves the service worker off outside production builds', () => {
+    expect(TestBed.inject(SwUpdate).isEnabled).toBe(false);
   });
 
   it('sets the page language from the browser', () => {
