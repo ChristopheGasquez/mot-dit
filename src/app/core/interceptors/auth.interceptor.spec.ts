@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { AppConfigService } from '../services/app-config.service';
+import { AuthService } from '../services/auth.service';
 import { authInterceptor } from './auth.interceptor';
 
 const API = 'https://api.test';
@@ -95,6 +96,32 @@ describe('authInterceptor', () => {
     http.expectOne(`${API}/motdit/sync`).flush(null, { status: 500, statusText: 'Error' });
 
     http.expectNone(`${API}/auth/refresh`);
+    expect(error).toHaveBeenCalled();
+  });
+
+  it('turns the player into a guest on a 403 auth.permission.denied, and passes the error on', () => {
+    const denyAccess = vi.spyOn(TestBed.inject(AuthService), 'denyAccess');
+    const error = vi.fn();
+    client.get(`${API}/motdit/sync`).subscribe({ error });
+
+    http
+      .expectOne(`${API}/motdit/sync`)
+      .flush({ code: 'auth.permission.denied' }, { status: 403, statusText: 'Forbidden' });
+
+    expect(denyAccess).toHaveBeenCalled();
+    expect(error).toHaveBeenCalled();
+  });
+
+  it('passes other 403s through', () => {
+    const denyAccess = vi.spyOn(TestBed.inject(AuthService), 'denyAccess');
+    const error = vi.fn();
+    client.get(`${API}/motdit/sync`).subscribe({ error });
+
+    http
+      .expectOne(`${API}/motdit/sync`)
+      .flush({ code: 'origin.not_allowed' }, { status: 403, statusText: 'Forbidden' });
+
+    expect(denyAccess).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalled();
   });
 

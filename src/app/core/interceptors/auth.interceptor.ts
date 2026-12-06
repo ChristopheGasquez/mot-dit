@@ -18,6 +18,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(apiReq).pipe(
     catchError((error: unknown) => {
+      // Permission removed during the session: back to guest; the caller still gets the error
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 403 &&
+        error.error?.code === 'auth.permission.denied'
+      ) {
+        auth.denyAccess();
+        return throwError(() => error);
+      }
       // Business 401s carry a code; only an expired or missing access token answers 401 without one
       if (
         !(error instanceof HttpErrorResponse) ||
