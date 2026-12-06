@@ -90,7 +90,9 @@ test('G4 refused guesses: told, no try used (CA-10 to CA-12)', async ({ page }) 
   await page.keyboard.press('Backspace');
   await page.keyboard.type('e');
   await page.keyboard.press('Enter');
+  // Input is ignored until the row has fully turned over (CA-19)
   await expect(row(page, 0).last()).toHaveAttribute('data-state', 'absent');
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
   await page.keyboard.type('outarde');
   await page.keyboard.press('Enter');
   await expect(message).toHaveText('Déjà proposé');
