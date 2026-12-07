@@ -218,3 +218,31 @@ test('S13 an account without access, back on the game screen: told there (CA-135
     "Votre compte n'a pas accès à Mot Dit. Vous jouez en invité.",
   );
 });
+
+test('S24 the account in the settings: name, profile, sign-out online only (CA-86, CA-88)', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/settings');
+  const settings = page.getByRole('dialog', { name: 'Paramètres' });
+  await expect(settings).toContainText('Connecté en tant que Player u1');
+  await expect(settings.getByRole('link', { name: 'Mon profil' })).toHaveAttribute(
+    'href',
+    `${ADMIN_URL}/me`,
+  );
+  const signOut = settings.getByRole('button', { name: 'Se déconnecter' });
+
+  await context.setOffline(true);
+  await expect(signOut).toBeDisabled();
+  await expect(settings).toContainText('Nécessite une connexion');
+
+  await context.setOffline(false);
+  await signOut.click();
+  await page
+    .getByRole('dialog', { name: 'Se déconnecter ?' })
+    .getByRole('button', { name: 'Se déconnecter' })
+    .click();
+
+  await expect(settings.getByRole('link', { name: 'Se connecter' })).toBeVisible();
+  expect(await storedSession(page)).toEqual({ profile: 'guest' });
+});

@@ -214,6 +214,12 @@ describe('AuthService', () => {
     expect(storedSession()).toEqual(expected);
   });
 
+  it('builds the admin profile URL', () => {
+    create();
+
+    expect(auth.profileUrl).toBe('https://admin.test/me');
+  });
+
   it('builds the admin sign-in URL back to the current page', () => {
     create();
 

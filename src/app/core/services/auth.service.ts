@@ -51,6 +51,11 @@ export class AuthService {
     return `${this.#config.adminUrl}/auth/login?returnUrl=${encodeURIComponent(location.href)}`;
   }
 
+  /** linked-me-admin profile page, to change the display name. */
+  get profileUrl(): string {
+    return `${this.#config.adminUrl}/me`;
+  }
+
   // The API response clears the cookies: the device forgets the account only after it
   logout(): Observable<void> {
     return this.#http.post<unknown>(`${this.#config.apiUrl}/auth/logout`, null).pipe(

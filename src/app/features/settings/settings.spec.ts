@@ -8,8 +8,10 @@ import { Session } from '../../core/models/motdit.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { SignOutService } from '../../core/services/sign-out.service';
 import { Settings } from './settings';
 
+const PROFILE_URL = 'https://admin.test/me';
 const LOGIN_URL = 'https://admin.test/auth/login?returnUrl=x';
 
 describe('Settings', () => {
@@ -17,6 +19,7 @@ describe('Settings', () => {
   const signedIn = signal(false);
   const online = signal(true);
   const close = vi.fn();
+  const signOut = vi.fn();
   let fixture: ComponentFixture<Settings>;
 
   beforeEach(() => {
@@ -27,6 +30,7 @@ describe('Settings', () => {
     signedIn.set(false);
     online.set(true);
     close.mockReset();
+    signOut.mockReset();
     // Not in jsdom: a device that vibrates
     Object.defineProperty(navigator, 'vibrate', { value: vi.fn(), configurable: true });
     TestBed.configureTestingModule({
@@ -40,7 +44,11 @@ describe('Settings', () => {
       ],
       providers: [
         { provide: DialogRef, useValue: { close } },
-        { provide: AuthService, useValue: { session, signedIn, loginUrl: LOGIN_URL } },
+        {
+          provide: AuthService,
+          useValue: { session, signedIn, loginUrl: LOGIN_URL, profileUrl: PROFILE_URL },
+        },
+        { provide: SignOutService, useValue: { signOut } },
         { provide: ConnectivityService, useValue: { online } },
       ],
     });
@@ -151,14 +159,34 @@ describe('Settings', () => {
       expect(page.textContent).toContain('Nécessite une connexion');
     });
 
-    it('names the signed-in player', () => {
-      session.set({ profile: 'user:u1', name: 'Ada' });
-      signedIn.set(true);
+    describe('signed in', () => {
+      beforeEach(() => {
+        session.set({ profile: 'user:u1', name: 'Ada' });
+        signedIn.set(true);
+      });
 
-      const page = render();
+      it('names the player, links to their profile and lets them sign out (CA-88)', () => {
+        const page = render();
 
-      expect(page.textContent).toContain('Connecté en tant que Ada');
-      expect(page.querySelector('.settings__sign-in')).toBeNull();
+        expect(page.textContent).toContain('Connecté en tant que Ada');
+        const profile = page.querySelector<HTMLAnchorElement>('.settings__link');
+        expect(profile?.textContent?.trim()).toBe('Mon profil');
+        expect(profile?.getAttribute('href')).toBe(PROFILE_URL);
+        expect(control(page, 'Se connecter')).toBeUndefined();
+
+        control(page, 'Se déconnecter').click();
+
+        expect(signOut).toHaveBeenCalled();
+      });
+
+      it('needs a connection to sign out (CA-86)', () => {
+        online.set(false);
+
+        const page = render();
+
+        expect(control(page, 'Se déconnecter').disabled).toBe(true);
+        expect(page.textContent).toContain('Nécessite une connexion');
+      });
     });
   });
 });
