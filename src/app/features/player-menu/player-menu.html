@@ -1,0 +1,98 @@
+<ng-template #profileIcon>
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    aria-hidden="true">
+    <circle
+      cx="12"
+      cy="8"
+      r="4"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2" />
+    <path
+      d="M4 21a8 8 0 0 1 16 0"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round" />
+  </svg>
+</ng-template>
+
+@if (!auth.signedIn() && !inGame()) {
+  @if (online()) {
+    <a
+      class="player"
+      [href]="auth.loginUrl"
+      [attr.aria-label]="'header.a11y.signIn' | transloco">
+      <span class="player__tile"><ng-container [ngTemplateOutlet]="profileIcon" /></span>
+    </a>
+  } @else {
+    <span
+      class="player player--disabled"
+      role="link"
+      aria-disabled="true"
+      [attr.aria-label]="'home.signInOffline' | transloco">
+      <span class="player__tile"><ng-container [ngTemplateOutlet]="profileIcon" /></span>
+    </span>
+  }
+} @else {
+  <button
+    type="button"
+    class="player"
+    [cdkMenuTriggerFor]="menu"
+    [attr.aria-label]="'header.a11y.playerMenu' | transloco">
+    <span
+      class="player__tile"
+      [class.player__tile--signed-in]="auth.signedIn()">
+      @if (auth.signedIn()) {
+        {{ initial() }}
+      } @else {
+        <ng-container [ngTemplateOutlet]="profileIcon" />
+      }
+    </span>
+  </button>
+}
+
+<!-- Statistics (lot 4) and Settings (MD-205) join the menu with their screens -->
+<ng-template #menu>
+  <div
+    class="menu"
+    cdkMenu>
+    <a
+      class="menu__item"
+      cdkMenuItem
+      routerLink="rules"
+      >{{ 'playerMenu.rules' | transloco }}</a
+    >
+    @if (inGame()) {
+      <button
+        type="button"
+        class="menu__item"
+        cdkMenuItem
+        [cdkMenuItemDisabled]="!playing()"
+        (cdkMenuItemTriggered)="abandon.emit()">
+        {{ 'playerMenu.abandon' | transloco }}
+      </button>
+    }
+    @if (auth.signedIn()) {
+      <button
+        type="button"
+        class="menu__item"
+        cdkMenuItem
+        [cdkMenuItemDisabled]="!online()"
+        (cdkMenuItemTriggered)="signOut()">
+        {{ 'playerMenu.signOut' | transloco }}
+      </button>
+    } @else {
+      <a
+        class="menu__item"
+        cdkMenuItem
+        [href]="auth.loginUrl"
+        [cdkMenuItemDisabled]="!online()"
+        >{{ 'playerMenu.signIn' | transloco }}</a
+      >
+    }
+  </div>
+</ng-template>

@@ -1,7 +1,7 @@
 import { ADMIN_URL, APP_URL, player } from './fake-api';
 import { expect, seedStorage, storedKeys, storedSession, test } from './fixtures';
 
-// No screen shows the session yet: these tests read the API calls and the device storage
+// Most of these tests read the API calls and the device storage
 
 test('S1 guest with an account that has access: signed in at startup', async ({ page, api }) => {
   await page.goto('/');
@@ -108,10 +108,15 @@ test('S9 sign-in link: linked-me-admin, back to the current page', async ({ page
 
   await page.goto('/');
 
-  await expect(page.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
-    'href',
-    `${ADMIN_URL}/auth/login?returnUrl=${encodeURIComponent(`${APP_URL}/`)}`,
-  );
+  // The home page button and the player tile (CA-94, CA-97)
+  const signIn = page.getByRole('link', { name: 'Se connecter' });
+  await expect(signIn).toHaveCount(2);
+  for (const link of await signIn.all()) {
+    await expect(link).toHaveAttribute(
+      'href',
+      `${ADMIN_URL}/auth/login?returnUrl=${encodeURIComponent(`${APP_URL}/`)}`,
+    );
+  }
 });
 
 test('S10 sign out: the API first, then the device forgets the account', async ({ page, api }) => {
@@ -119,9 +124,14 @@ test('S10 sign out: the API first, then the device forgets the account', async (
   await page.goto('/');
   await expect(page.getByText('Bonjour Player u1 !')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+  await page
+    .getByRole('dialog', { name: 'Se déconnecter ?' })
+    .getByRole('button', { name: 'Se déconnecter' })
+    .click();
 
-  await expect(page.getByRole('link', { name: 'Se connecter' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Se connecter' }).first()).toBeVisible();
   expect(api.calls).toEqual(['GET /auth/me', 'POST /auth/logout']);
   expect(await storedSession(page)).toEqual({ profile: 'guest' });
   expect(await storedKeys(page)).toEqual(['motdit:onboarded', 'motdit:session']);

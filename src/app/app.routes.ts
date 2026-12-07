@@ -39,6 +39,7 @@ export const routes: Routes = [
     component: Game,
     canActivate: [gameGuard],
     children: [
+      { path: 'rules', component: RoutedDialog, data: { dialog: rules, config: rulesConfig } },
       {
         path: 'end',
         component: RoutedDialog,
