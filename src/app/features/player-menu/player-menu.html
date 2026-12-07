@@ -97,8 +97,11 @@
         cdkMenuItem
         [href]="auth.loginUrl"
         [cdkMenuItemDisabled]="!online()"
-        >{{ 'playerMenu.signIn' | transloco }}</a
-      >
+        >{{ 'playerMenu.signIn' | transloco }}
+        @if (!online()) {
+          <span class="menu__hint">{{ 'home.signInOffline' | transloco }}</span>
+        }
+      </a>
     }
   </div>
 </ng-template>

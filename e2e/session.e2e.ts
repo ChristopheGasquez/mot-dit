@@ -72,6 +72,9 @@ test('S6 account without realm:motdit: back to guest, its data removed', async (
 
   await expect.poll(() => storedSession(page)).toEqual({ profile: 'guest' });
   expect(await storedKeys(page)).toEqual(['motdit:onboarded', 'motdit:session']);
+  await expect(page.locator('.toast')).toHaveText(
+    "Votre compte n'a pas accès à Mot Dit. Vous jouez en invité.",
+  );
 });
 
 test('S7 another account on linked-me: the previous account leaves the device', async ({
@@ -135,4 +138,61 @@ test('S10 sign out: the API first, then the device forgets the account', async (
   expect(api.calls).toEqual(['GET /auth/me', 'POST /auth/logout']);
   expect(await storedSession(page)).toEqual({ profile: 'guest' });
   expect(await storedKeys(page)).toEqual(['motdit:onboarded', 'motdit:session']);
+});
+
+test('S11 back from the sign-in page without signing in: still a guest, no message (CA-72)', async ({
+  page,
+  api,
+}) => {
+  api.user = null;
+  await page.route(`${ADMIN_URL}/**`, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>linked-me</h1>' }),
+  );
+  await page.goto('/');
+
+  await page.locator('.home__account').click();
+  await expect(page).toHaveURL(new RegExp(`^${ADMIN_URL}/auth/login`));
+  await page.goBack();
+
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+  await expect(page.locator('.home__account')).toHaveText('Se connecter');
+  await expect(page.locator('.toast')).toHaveCount(0);
+});
+
+test('S12 offline, the sign-in of the menu is disabled and says why (CA-71)', async ({
+  page,
+  context,
+  api,
+}) => {
+  api.user = null;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await context.setOffline(true);
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  const signIn = page.getByRole('menuitem', { name: /Se connecter/ });
+
+  await expect(signIn).toHaveAttribute('aria-disabled', 'true');
+  await expect(signIn).toContainText('Connexion disponible en ligne uniquement');
+  await signIn.click({ force: true });
+  await expect(page).toHaveURL(/\/game$/);
+});
+
+test('S13 an account without access, back on the game screen: told there (CA-135)', async ({
+  page,
+  api,
+}) => {
+  api.user = null;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  api.user = player('u1', []);
+  await page.reload();
+
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(page.locator('.toast')).toHaveText(
+    "Votre compte n'a pas accès à Mot Dit. Vous jouez en invité.",
+  );
 });

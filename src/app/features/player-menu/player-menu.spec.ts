@@ -134,9 +134,13 @@ describe('PlayerMenu', () => {
     expect(item(openMenu(page), 'Abandonner la partie').getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('disables signing in and out offline', () => {
+  it('disables signing in and out offline, saying why (CA-71)', () => {
     online.set(false);
-    expect(item(openMenu(render(true)), 'Se connecter').getAttribute('aria-disabled')).toBe('true');
+    const signInItem = openMenu(render(true)).find((i) => i.textContent?.includes('Se connecter'));
+    expect(signInItem?.getAttribute('aria-disabled')).toBe('true');
+    expect(signInItem?.querySelector('.menu__hint')?.textContent).toContain(
+      'Connexion disponible en ligne uniquement',
+    );
 
     document.querySelector('.cdk-overlay-container')?.replaceChildren();
     signIn();
