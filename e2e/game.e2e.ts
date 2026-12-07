@@ -513,6 +513,23 @@ test('G22 no sound before the first action, then all ready (CA-103)', async ({ p
     ]);
 });
 
+test('G23 a long press selects nothing, quick taps are not a zoom @mobile', async ({ page }) => {
+  await page.goto('/');
+  const style = (selector: string, property: 'userSelect' | 'touchAction') =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element, name) => getComputedStyle(element)[name], property);
+
+  expect(await style('html', 'touchAction')).toBe('manipulation');
+  expect(await style('.home__play', 'userSelect')).toBe('none');
+
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  expect(await style('.keyboard__key', 'userSelect')).toBe('none');
+  expect(await style('.grid__tile', 'userSelect')).toBe('none');
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 
