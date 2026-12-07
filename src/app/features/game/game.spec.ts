@@ -18,6 +18,7 @@ import { SoundService } from '../../core/services/sound.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PlayerMenu } from '../player-menu/player-menu';
 import { Game } from './game';
+import { SyncService } from '../../core/services/sync.service';
 
 const GAME: CurrentGame = {
   id: 'g1',
@@ -44,6 +45,7 @@ describe('Game', () => {
   const show = vi.fn();
   const ask = vi.fn();
   const play = vi.fn();
+  const reconnectNeeded = signal(false);
   const vibrate = vi.fn();
   const service = {
     game,
@@ -69,6 +71,7 @@ describe('Game', () => {
     game.set(GAME);
     service.revealing.set(false);
     service.revealed.set(0);
+    reconnectNeeded.set(false);
     service.evaluations.set([]);
     service.finished.set(null);
     service.status.set('playing');
@@ -89,9 +92,14 @@ describe('Game', () => {
         { provide: ConfirmService, useValue: { ask } },
         { provide: SoundService, useValue: { play } },
         { provide: HapticsService, useValue: { vibrate } },
+        { provide: SyncService, useValue: { pending: signal(0) } },
         {
           provide: AuthService,
-          useValue: { session: signal({ profile: 'guest' }), signedIn: signal(false) },
+          useValue: {
+            session: signal({ profile: 'guest' }),
+            signedIn: signal(false),
+            reconnectNeeded,
+          },
         },
         { provide: ConnectivityService, useValue: { online: signal(true) } },
       ],
@@ -173,6 +181,15 @@ describe('Game', () => {
       expect(play).toHaveBeenCalledWith('refused');
       expect(vibrate).toHaveBeenCalledWith([30, 60, 30]);
     });
+  });
+
+  it('shows the banner of an expired session above the grid (CA-80)', () => {
+    reconnectNeeded.set(true);
+
+    const banner = render().querySelector('app-session-banner');
+
+    expect(banner?.textContent).toContain('Votre session a expiré.');
+    expect(banner?.nextElementSibling?.classList).toContain('game__board');
   });
 
   it('turns the sound off from the header, as the setting (CA-101)', () => {
@@ -389,6 +406,18 @@ describe('Game', () => {
 
       expect(navigate).not.toHaveBeenCalled();
     });
+  });
+
+  it('goes back home once the game has left with its account (CA-134)', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(Game);
+    fixture.detectChanges();
+    expect(navigate).not.toHaveBeenCalled();
+
+    game.set(null);
+    fixture.detectChanges();
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/']);
   });
 
   describe('abandon', () => {

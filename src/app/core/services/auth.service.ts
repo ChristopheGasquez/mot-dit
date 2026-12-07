@@ -27,6 +27,10 @@ export class AuthService {
   readonly reconnectNeeded = computed(() => this.signedIn() && this.sessionExpired());
   /** "Your account does not have access to Mot Dit" to show once. */
   readonly accessDenied = signal(false);
+  /** A new account on the device (button or session found at startup): guest games can join it. */
+  readonly signedInAnew = signal(false);
+  /** The API confirmed the account of the device: its queue may be sent. */
+  readonly verified = signal(false);
 
   /** At startup, without blocking it: errors (network, 429, 5xx, rejected refresh) change nothing. */
   checkSession(): void {
@@ -47,6 +51,11 @@ export class AuthService {
     return `${this.#config.adminUrl}/auth/login?returnUrl=${encodeURIComponent(location.href)}`;
   }
 
+  /** linked-me-admin profile page, to change the display name. */
+  get profileUrl(): string {
+    return `${this.#config.adminUrl}/me`;
+  }
+
   // The API response clears the cookies: the device forgets the account only after it
   logout(): Observable<void> {
     return this.#http.post<unknown>(`${this.#config.apiUrl}/auth/logout`, null).pipe(
@@ -62,6 +71,11 @@ export class AuthService {
   denyAccess(): void {
     this.#leaveProfile();
     this.accessDenied.set(true);
+  }
+
+  /** serverTime of the last sync, sent back as `since` the next time. */
+  saveServerTime(lastServerTime: string): void {
+    this.#setSession({ ...this.session(), lastServerTime });
   }
 
   refreshSession(): Observable<void> {
@@ -88,8 +102,11 @@ export class AuthService {
     if (this.session().profile !== profile) {
       // Another account than the device's: like a sign-out of the first one
       this.#leaveProfile();
+      this.#storage.moveCurrent('guest', profile);
+      this.signedInAnew.set(true);
     }
     this.sessionExpired.set(false);
+    this.verified.set(true);
     this.#setSession({ ...this.session(), profile, name: me.name });
   }
 
@@ -97,6 +114,7 @@ export class AuthService {
     const { profile } = this.session();
     if (profile !== 'guest') {
       this.#storage.removeProfile(profile);
+      this.verified.set(false);
       this.#setSession({ profile: 'guest' });
     }
   }

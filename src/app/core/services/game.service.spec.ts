@@ -2,12 +2,13 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
-import { CurrentGame, Session } from '../models/motdit.model';
+import { CurrentGame, Session, StatsResponse } from '../models/motdit.model';
 import { AuthService } from './auth.service';
 import { Dictionary, DictionaryService } from './dictionary.service';
 import { GameService, REVEAL_STEP_MS } from './game.service';
 import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
+import { SyncService } from './sync.service';
 
 // A single solution makes the draw deterministic
 const dictionary: Dictionary = {
@@ -30,6 +31,8 @@ function typeWord(service: GameService, letters: string): void {
 
 describe('GameService', () => {
   const session = signal<Session>({ profile: 'guest' });
+  const enqueue = vi.fn();
+  const refreshStats = vi.fn();
   let service: GameService;
 
   /** Types the letters, plays the row and waits for the end of its reveal. */
@@ -43,10 +46,13 @@ describe('GameService', () => {
     vi.useFakeTimers();
     localStorage.clear();
     session.set({ profile: 'guest' });
+    enqueue.mockReset();
+    refreshStats.mockReset();
     TestBed.configureTestingModule({
       providers: [
         { provide: DictionaryService, useValue: { get: () => of(dictionary) } },
         { provide: AuthService, useValue: { session } },
+        { provide: SyncService, useValue: { enqueue, refreshStats } },
       ],
     });
     service = TestBed.inject(GameService);
@@ -343,8 +349,41 @@ describe('GameService', () => {
         playedAt: expect.stringMatching(/^2026-12-06T10:01:1/),
       };
       expect(service.finished()).toEqual(finished);
+      expect(enqueue).toHaveBeenCalledWith('guest', { kind: 'game', game: finished });
       expect(storage().games('guest')).toEqual([finished]);
       expect(storage().played('guest')).toEqual({ 'fr-6': { resetAt: null, words: ['JARDIN'] } });
+    });
+
+    it('reloads the stats of the combination when a game starts (data model)', () => {
+      service.start('fr', 6, true).subscribe();
+
+      expect(refreshStats).toHaveBeenCalledWith('fr', 6);
+    });
+
+    it('works out the total and the record of an account from the stats and the queue (CA-47)', () => {
+      session.set({ profile: 'user:u1' });
+      TestBed.tick();
+      storage().saveStats('user:u1', {
+        'all-all': { totalScore: 20_000 } as StatsResponse,
+        'fr-6': { bestScore: 100 } as StatsResponse,
+      });
+      service.start('fr', 6, true).subscribe();
+      play('ARDIN');
+
+      expect(service.totals()).toEqual({
+        total: 20_000 + service.finished()!.score,
+        record: true,
+      });
+
+      service.start('fr', 6, true).subscribe();
+      expect(service.totals()).toBeNull();
+    });
+
+    it('has no total nor record for a guest (CA-46)', () => {
+      service.start('fr', 6, true).subscribe();
+      play('ARDIN');
+
+      expect(service.totals()).toBeNull();
     });
 
     it('keeps a game lost with a score of 0', () => {
@@ -398,6 +437,12 @@ describe('GameService', () => {
       expect(storage().played('guest')).toEqual({
         'fr-6': { resetAt: '2026-12-06T10:00:00.000Z', words: [] },
         'en-5': { resetAt: null, words: ['HEART'] },
+      });
+      expect(enqueue).toHaveBeenCalledWith('guest', {
+        kind: 'cycleReset',
+        lang: 'fr',
+        wordLength: 6,
+        resetAt: '2026-12-06T10:00:00.000Z',
       });
     });
 
@@ -479,6 +524,56 @@ describe('GameService', () => {
     });
   });
 
+  describe('profile of the device changing', () => {
+    function storage(): StorageService {
+      return TestBed.inject(StorageService);
+    }
+
+    it('drops the game of an account that left, and saves nothing for the next one (CA-134)', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      typeWord(service, 'AUNES');
+      service.submit();
+      expect(service.revealing()).toBe(true);
+
+      session.set({ profile: 'user:B' });
+      TestBed.tick();
+
+      expect(service.game()).toBeNull();
+      expect(service.revealing()).toBe(false);
+      expect(service.finished()).toBeNull();
+      expect(service.elapsedMs()).toBe(0);
+      service.typeLetter('A');
+      expect(storage().current('user:B')).toBeNull();
+    });
+
+    it('loads the game of the new profile, if any', () => {
+      service.start('fr', 6, true).subscribe();
+      const other = { ...service.game()!, id: 'other', input: 'JA' };
+      storage().saveCurrent('user:B', other);
+
+      session.set({ profile: 'user:B' });
+      TestBed.tick();
+
+      expect(service.game()).toEqual(other);
+      service.typeLetter('R');
+      expect(storage().current('user:B')?.input).toBe('JAR');
+    });
+
+    it('keeps the game of a guest who signs in, moved to the account (CA-137)', () => {
+      service.start('fr', 6, true).subscribe();
+      typeWord(service, 'AUNES');
+      service.submit();
+      storage().moveCurrent('guest', 'user:B');
+
+      session.set({ profile: 'user:B' });
+      TestBed.tick();
+
+      expect(service.game()?.guesses).toEqual(['JAUNES']);
+      expect(service.revealing()).toBe(true);
+    });
+  });
+
   describe('game being played', () => {
     function saved(): CurrentGame | null {
       return TestBed.inject(StorageService).current('guest');
@@ -549,6 +644,8 @@ describe('GameService', () => {
         providers: [
           { provide: DictionaryService, useValue: { get: () => of(dictionary) } },
           { provide: AuthService, useValue: { session } },
+          { provide: SyncService, useValue: { enqueue, refreshStats } },
+          { provide: SyncService, useValue: { enqueue, refreshStats } },
         ],
       });
       const reopened = TestBed.inject(GameService);
@@ -573,6 +670,8 @@ describe('GameService', () => {
         providers: [
           { provide: DictionaryService, useValue: { get: () => throwError(() => new Error('x')) } },
           { provide: AuthService, useValue: { session } },
+          { provide: SyncService, useValue: { enqueue, refreshStats } },
+          { provide: SyncService, useValue: { enqueue, refreshStats } },
         ],
       });
       const reopened = TestBed.inject(GameService);

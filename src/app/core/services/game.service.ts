@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { catchError, EMPTY, map, Observable, Subscription, take, tap, timer } from 'rxjs';
 
 import { MOTDIT } from '../models/motdit.constants';
@@ -13,6 +13,7 @@ import {
   Profile,
   WordLength,
 } from '../models/motdit.model';
+import { accountTotals, AccountTotals } from '../motdit/account-totals';
 import { evaluate } from '../motdit/evaluate';
 import { keyboardState } from '../motdit/keyboard-state';
 import { pickWord } from '../motdit/pick-word';
@@ -22,6 +23,7 @@ import { AuthService } from './auth.service';
 import { Dictionary, DictionaryService } from './dictionary.service';
 import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
+import { SyncService } from './sync.service';
 
 /** Time between two tiles of a guess turning over; also the duration of the CSS animation. */
 export const REVEAL_STEP_MS = 300;
@@ -33,6 +35,7 @@ export class GameService {
   readonly #dictionaries = inject(DictionaryService);
   readonly #settings = inject(SettingsService);
   readonly #storage = inject(StorageService);
+  readonly #sync = inject(SyncService);
   #dictionary?: Dictionary;
   #reveal?: Subscription;
 
@@ -44,6 +47,10 @@ export class GameService {
   readonly #finished = signal<FinishedGame | null>(null);
   /** The game just over, kept on the device: what the end window shows. */
   readonly finished = this.#finished.asReadonly();
+
+  readonly #totals = signal<AccountTotals | null>(null);
+  /** Total and record of the game just over; null for a guest (CA-46, CA-47, CA-48). */
+  readonly totals = this.#totals.asReadonly();
 
   readonly #revealing = signal(false);
   /** While the last guess turns over, the game ignores any input (CA-19). */
@@ -82,7 +89,36 @@ export class GameService {
 
   constructor() {
     // The game being played survives a closed app or a reload (CA-36)
-    const saved = this.#storage.current(this.#profile());
+    this.#restore(this.#profile());
+    // …and follows the profile of the device: an account that leaves takes its game along (CA-134)
+    let profile = this.#profile();
+    effect(() => {
+      const next = this.#auth.session().profile;
+      if (next !== profile) {
+        profile = next;
+        untracked(() => this.#switchTo(next));
+      }
+    });
+  }
+
+  #switchTo(profile: Profile): void {
+    const saved = this.#storage.current(profile);
+    // A guest who signs in keeps playing the same game, moved to the account (CA-137)
+    if (saved?.id === this.#game()?.id) {
+      return;
+    }
+    this.#reveal?.unsubscribe();
+    this.#revealing.set(false);
+    this.#since = null;
+    this.#finished.set(null);
+    this.#totals.set(null);
+    this.#game.set(null);
+    this.#dictionary = undefined;
+    this.#restore(profile);
+  }
+
+  #restore(profile: Profile): void {
+    const saved = this.#storage.current(profile);
     if (saved) {
       this.#game.set(saved);
       // Needed for the next guesses; already on the device (service worker)
@@ -105,6 +141,9 @@ export class GameService {
         // The clock starts when the grid shows (CA-40)
         this.#since = null;
         this.#finished.set(null);
+        this.#totals.set(null);
+        // What the record of this game will compare to (data model)
+        this.#sync.refreshStats(lang, wordLength);
         const word = this.#draw(lang, wordLength, dictionary.solutions);
         this.#update({
           id: crypto.randomUUID(),
@@ -224,9 +263,9 @@ export class GameService {
     const combo: Combo = `${lang}-${wordLength}`;
     const { word, cycleEnded } = pickWord(solutions, new Set(played[combo]?.words), Math.random);
     if (cycleEnded) {
-      // Sent to the server with the queue (lot 3)
       const reset = { resetAt: new Date().toISOString(), words: [] };
       this.#storage.savePlayed(profile, { ...played, [combo]: reset });
+      this.#sync.enqueue(profile, { kind: 'cycleReset', lang, wordLength, resetAt: reset.resetAt });
     }
     return word;
   }
@@ -262,6 +301,12 @@ export class GameService {
       [combo]: { ...current, words: [...current.words, game.word] },
     });
     this.#finished.set(finished);
+    this.#sync.enqueue(profile, { kind: 'game', game: finished });
+    this.#totals.set(
+      profile === 'guest'
+        ? null
+        : accountTotals(finished, this.#storage.stats(profile), this.#storage.queue(profile)),
+    );
   }
 
   // Tile i turns over at i steps; the reveal ends once the last one has turned

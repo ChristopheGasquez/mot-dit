@@ -13,6 +13,7 @@ import { GameService } from '../../core/services/game.service';
 import { LanguageService } from '../../core/services/language.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { Home } from './home';
+import { SyncService } from '../../core/services/sync.service';
 
 const LOGIN_URL = 'https://admin.test/auth/login?returnUrl=x';
 
@@ -20,7 +21,6 @@ describe('Home', () => {
   const session = signal<Session>({ profile: 'guest' });
   const signedIn = signal(false);
   const reconnectNeeded = signal(false);
-  const accessDenied = signal(false);
   const online = signal(true);
   const logout = vi.fn();
   const start = vi.fn();
@@ -54,7 +54,6 @@ describe('Home', () => {
     session.set({ profile: 'guest' });
     signedIn.set(false);
     reconnectNeeded.set(false);
-    accessDenied.set(false);
     online.set(true);
     logout.mockReset();
     start.mockReset();
@@ -76,13 +75,13 @@ describe('Home', () => {
         }),
       ],
       providers: [
+        { provide: SyncService, useValue: { pending: signal(0) } },
         {
           provide: AuthService,
           useValue: {
             session,
             signedIn,
             reconnectNeeded,
-            accessDenied,
             logout,
             loginUrl: LOGIN_URL,
           },
@@ -229,14 +228,6 @@ describe('Home', () => {
     expect(page.textContent).toContain('Connexion disponible en ligne uniquement');
   });
 
-  it('tells a guest whose account has no access', () => {
-    accessDenied.set(true);
-
-    expect(render().querySelector('[role="alert"]')?.textContent).toContain(
-      "Votre compte n'a pas accès à Mot Dit. Vous jouez en invité.",
-    );
-  });
-
   it('greets a signed-in player, whose sign-out is in the player menu', () => {
     signIn();
 
@@ -247,15 +238,15 @@ describe('Home', () => {
     expect(page.querySelector('a.home__account')).toBeNull();
   });
 
-  it('asks to sign in again once the session has expired', () => {
+  it('shows the banner of an expired session (CA-80)', () => {
     signIn();
     reconnectNeeded.set(true);
 
     const page = render();
 
-    expect(page.textContent).toContain('Votre session a expiré.');
-    expect(page.querySelector('a.home__account')?.getAttribute('href')).toBe(LOGIN_URL);
-    expect(page.querySelector('a.home__account')?.textContent?.trim()).toBe('Se reconnecter');
+    expect(page.querySelector('app-session-banner')?.textContent).toContain(
+      'Votre session a expiré.',
+    );
   });
 
   it('shows the player tile', () => {

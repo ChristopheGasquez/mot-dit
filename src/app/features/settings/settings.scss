@@ -116,9 +116,22 @@
   margin: 0;
 }
 
+.settings__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mdt-color-accent-text);
+  font: var(--mdt-font-body);
+}
+
 .settings__sign-in {
   width: 100%;
   box-sizing: border-box;
+
+  // Sign-out then reset, stacked
+  & + & {
+    margin-top: var(--mdt-space-3);
+  }
 
   &:disabled {
     box-shadow: none;

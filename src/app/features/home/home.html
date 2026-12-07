@@ -56,20 +56,13 @@
     </a>
     <app-player-menu />
   </div>
+  <app-session-banner />
   <img
     class="home__logo"
     src="logo.svg"
     alt="Mot Dit" />
   @if (auth.signedIn()) {
     <p>{{ 'home.greeting' | transloco: { name: auth.session().name } }}</p>
-    @if (auth.reconnectNeeded()) {
-      <p>{{ 'account.sessionExpired' | transloco }}</p>
-      <a
-        class="home__account"
-        [href]="auth.loginUrl"
-        >{{ 'account.reconnect' | transloco }}</a
-      >
-    }
   } @else {
     <p class="home__tagline">{{ 'home.taglineGuest' | transloco }}</p>
     @if (online()) {
@@ -80,9 +73,6 @@
       >
     } @else {
       <p>{{ 'home.signInOffline' | transloco }}</p>
-    }
-    @if (auth.accessDenied()) {
-      <p role="alert">{{ 'account.accessDenied' | transloco }}</p>
     }
   }
   <section class="home__choice">

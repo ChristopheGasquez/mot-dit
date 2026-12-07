@@ -119,13 +119,35 @@
   }
 </section>
 
-<!-- Profile link and sign-out (lot 3), data reset (MD-317) and About (MD-507) come later -->
+<!-- About (MD-507) comes later -->
 <section>
   <h3 class="settings__section">{{ 'settings.sections.account' | transloco }}</h3>
   @if (auth.signedIn()) {
     <p class="settings__account">
       {{ 'settings.signedInAs' | transloco: { name: auth.session().name } }}
     </p>
+    <a
+      class="settings__link"
+      [href]="auth.profileUrl"
+      >{{ 'settings.myProfile' | transloco }}</a
+    >
+    <button
+      type="button"
+      class="button settings__sign-in"
+      [disabled]="!online()"
+      (click)="signOut.signOut()">
+      {{ 'settings.signOut' | transloco }}
+    </button>
+    <button
+      type="button"
+      class="button settings__sign-in"
+      [disabled]="!online()"
+      (click)="reset.reset()">
+      {{ 'settings.reset' | transloco }}
+    </button>
+    @if (!online()) {
+      <p class="settings__hint">{{ 'settings.needsConnection' | transloco }}</p>
+    }
   } @else if (online()) {
     <a
       class="button button--primary settings__sign-in"

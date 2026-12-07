@@ -35,6 +35,10 @@ export class EndOfGame {
   protected readonly score = computed(() =>
     (this.game()?.score ?? 0).toLocaleString(this.#language.lang()),
   );
+  protected readonly totals = this.#service.totals;
+  protected readonly total = computed(() =>
+    this.totals()?.total?.toLocaleString(this.#language.lang()),
+  );
 
   protected replay(): void {
     this.#service

@@ -86,7 +86,7 @@
     "time": "temps",
     "score": "score",
     "total": "Total cumulé",
-    "newRecord": "Nouveau record",
+    "newRecord": "Record",
     "guestInvite": "Connectez-vous pour sauvegarder vos scores",
     "replay": "Rejouer",
     "stats": "Statistiques",
@@ -215,16 +215,16 @@
       "text": "Effacer toutes vos données de jeu ?",
       "confirm": "Tout effacer",
       "cancel": "Annuler"
-    }
-  },
-  "account": {
+    },
     "attach": {
       "title_one": "Rattacher votre partie à votre compte ?",
       "title_other": "Rattacher vos {{count}} parties à votre compte ?",
       "text": "Elles seront ajoutées à votre historique et à vos scores.",
-      "yes": "Oui, les rattacher",
-      "no": "Non"
-    },
+      "confirm": "Oui, les rattacher",
+      "cancel": "Non"
+    }
+  },
+  "account": {
     "sessionExpired": "Votre session a expiré. Reconnectez-vous pour synchroniser vos parties.",
     "reconnect": "Se reconnecter",
     "resetError": "La réinitialisation n'a pas abouti. Réessayez.",

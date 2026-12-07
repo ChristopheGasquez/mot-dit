@@ -11,6 +11,7 @@ import { HapticsService } from '../../core/services/haptics.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { SoundService } from '../../core/services/sound.service';
 import { ToastService } from '../../core/services/toast.service';
+import { SessionBanner } from '../../shared/components/session-banner/session-banner';
 import { Toast } from '../../shared/components/toast/toast';
 import { PlayerMenu } from '../player-menu/player-menu';
 import { Grid } from './grid/grid';
@@ -22,7 +23,17 @@ const TILE_VIBRATION_MS = 30;
 const REFUSED_VIBRATION = [30, 60, 30];
 
 @Component({
-  imports: [RouterLink, RouterOutlet, TranslocoPipe, Grid, Keyboard, PlayerMenu, Timer, Toast],
+  imports: [
+    Grid,
+    Keyboard,
+    PlayerMenu,
+    RouterLink,
+    RouterOutlet,
+    SessionBanner,
+    Timer,
+    Toast,
+    TranslocoPipe,
+  ],
   selector: 'app-game',
   styleUrl: './game.scss',
   templateUrl: './game.html',
@@ -62,6 +73,12 @@ export class Game {
     // The end window opens once the last guess has turned over
     const router = inject(Router);
     const route = inject(ActivatedRoute);
+    // The game left with its account (switch, sign-out): nothing to show here any more
+    effect(() => {
+      if (!this.service.game()) {
+        void untracked(() => router.navigate(['/']));
+      }
+    });
     effect(() => {
       if (this.service.finished() && !this.service.revealing()) {
         void untracked(() => router.navigate(['end'], { relativeTo: route }));

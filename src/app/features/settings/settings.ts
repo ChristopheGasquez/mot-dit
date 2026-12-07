@@ -5,7 +5,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Lang, Prefs } from '../../core/models/motdit.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
+import { ResetService } from '../../core/services/reset.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { SignOutService } from '../../core/services/sign-out.service';
 
 /** Applied at once, except the first letter, for the next game (spec). */
 @Component({
@@ -21,6 +23,8 @@ export class Settings {
   protected readonly dialogRef = inject(DialogRef);
   protected readonly auth = inject(AuthService);
   protected readonly online = inject(ConnectivityService).online;
+  protected readonly signOut = inject(SignOutService);
+  protected readonly reset = inject(ResetService);
   protected readonly prefs = this.#settings.prefs;
   protected readonly keyboards: Prefs['keyboard'][] = ['auto', 'azerty', 'qwerty'];
   protected readonly langs: Lang[] = ['fr', 'en'];

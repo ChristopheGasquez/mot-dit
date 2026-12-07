@@ -86,7 +86,7 @@
     "time": "time",
     "score": "score",
     "total": "Total score",
-    "newRecord": "New record",
+    "newRecord": "Record",
     "guestInvite": "Sign in to save your scores",
     "replay": "Play again",
     "stats": "Statistics",
@@ -215,16 +215,16 @@
       "text": "Erase all your game data?",
       "confirm": "Erase everything",
       "cancel": "Cancel"
-    }
-  },
-  "account": {
+    },
     "attach": {
       "title_one": "Link your game to your account?",
       "title_other": "Link your {{count}} games to your account?",
       "text": "They will be added to your history and scores.",
-      "yes": "Yes, link them",
-      "no": "No"
-    },
+      "confirm": "Yes, link them",
+      "cancel": "No"
+    }
+  },
+  "account": {
     "sessionExpired": "Your session has expired. Sign in again to sync your games.",
     "reconnect": "Sign in again",
     "resetError": "The reset did not go through. Please try again.",

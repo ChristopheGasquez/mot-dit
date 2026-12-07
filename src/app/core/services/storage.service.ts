@@ -1,6 +1,15 @@
 import { Injectable } from '@angular/core';
 
-import { CurrentGame, FinishedGame, Played, Prefs, Profile, Session } from '../models/motdit.model';
+import {
+  CachedStats,
+  CurrentGame,
+  FinishedGame,
+  Played,
+  Prefs,
+  Profile,
+  QueueItem,
+  Session,
+} from '../models/motdit.model';
 
 const SESSION_KEY = 'motdit:session';
 const PREFS_KEY = 'motdit:prefs';
@@ -8,6 +17,10 @@ const ONBOARDED_KEY = 'motdit:onboarded';
 const GUEST: Session = { profile: 'guest' };
 // Most recent finished games kept on the device
 const GAMES_KEPT = 200;
+
+function byPlayedAt(a: FinishedGame, b: FinishedGame): number {
+  return a.playedAt.localeCompare(b.playedAt);
+}
 
 @Injectable({ providedIn: 'root' })
 export class StorageService {
@@ -44,12 +57,17 @@ export class StorageService {
     this.#write(`motdit:${profile}:current`, game);
   }
 
-  removeCurrent(profile: Profile): void {
-    try {
-      localStorage.removeItem(`motdit:${profile}:current`);
-    } catch {
-      // Blocked storage: nothing was kept
+  /** A game being played follows the player who signs in (CA-137). */
+  moveCurrent(from: Profile, to: Profile): void {
+    const game = this.current(from);
+    if (game) {
+      this.saveCurrent(to, game);
+      this.removeCurrent(from);
     }
+  }
+
+  removeCurrent(profile: Profile): void {
+    this.#remove(`motdit:${profile}:current`);
   }
 
   games(profile: Profile): FinishedGame[] {
@@ -58,10 +76,12 @@ export class StorageService {
 
   /** Keeps the most recent games only, by date of play. */
   addGame(profile: Profile, game: FinishedGame): void {
-    const games = [...this.games(profile), game]
-      .sort((a, b) => a.playedAt.localeCompare(b.playedAt))
-      .slice(-GAMES_KEPT);
-    this.#write(`motdit:${profile}:games`, games);
+    this.saveGames(profile, [...this.games(profile), game]);
+  }
+
+  /** Replaces the games, the most recent kept only (sync). */
+  saveGames(profile: Profile, games: FinishedGame[]): void {
+    this.#write(`motdit:${profile}:games`, [...games].sort(byPlayedAt).slice(-GAMES_KEPT));
   }
 
   played(profile: Profile): Played {
@@ -72,7 +92,32 @@ export class StorageService {
     this.#write(`motdit:${profile}:played`, played);
   }
 
+  /** Sends waiting for the API, in order (signed-in profiles only). */
+  queue(profile: Profile): QueueItem[] {
+    return this.#read<QueueItem[]>(`motdit:${profile}:queue`) ?? [];
+  }
+
+  saveQueue(profile: Profile, queue: QueueItem[]): void {
+    this.#write(`motdit:${profile}:queue`, queue);
+  }
+
+  /** Last stats received, by filter (signed-in profiles only). */
+  stats(profile: Profile): CachedStats {
+    return this.#read<CachedStats>(`motdit:${profile}:stats`) ?? {};
+  }
+
+  saveStats(profile: Profile, stats: CachedStats): void {
+    this.#write(`motdit:${profile}:stats`, stats);
+  }
+
   /** Every key of a profile (current game, games, played words, queue, stats). */
+  /** Game data of a profile, the game being played aside (reset, CA-84). */
+  removeGameData(profile: Profile): void {
+    for (const key of ['games', 'played', 'stats', 'queue']) {
+      this.#remove(`motdit:${profile}:${key}`);
+    }
+  }
+
   removeProfile(profile: Profile): void {
     try {
       const prefix = `motdit:${profile}:`;
@@ -81,6 +126,14 @@ export class StorageService {
         .forEach((key) => localStorage.removeItem(key));
     } catch {
       // Storage blocked: nothing was kept on the device either
+    }
+  }
+
+  #remove(key: string): void {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Blocked storage: nothing was kept
     }
   }
 

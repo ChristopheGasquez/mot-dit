@@ -19,10 +19,14 @@ const PREFLIGHT = {
   'access-control-allow-headers': 'content-type',
 };
 
+export const SERVER_TIME = '2026-12-06T10:00:00.000Z';
+
 export interface ApiRequest {
   method: string;
   path: string;
   body: unknown;
+  /** The query string, when there is one. */
+  query?: string;
 }
 
 type Reply = [status: number, body: unknown];
@@ -48,6 +52,12 @@ export class FakeApi {
   user: MeResponse | null = player();
   /** Expired access token: every request but the refresh answers 401 without code. */
   accessExpired = false;
+  /** POST /motdit/games rejects every game (inconsistent data). */
+  rejectGames = false;
+  /** What GET /motdit/sync answers: the account on the server. */
+  account: { games: unknown[]; played: unknown[] } = { games: [], played: [] };
+  /** Scores in every answer of GET /motdit/stats. */
+  stats: { totalScore: number; bestScore: number | null } = { totalScore: 0, bestScore: null };
   /** Requests received, preflights excepted, in order. */
   readonly requests: ApiRequest[] = [];
   readonly #failures = new Map<string, Reply>();
@@ -78,8 +88,10 @@ export class FakeApi {
     if (method === 'OPTIONS') {
       return route.fulfill({ status: 204, headers: PREFLIGHT });
     }
-    const path = new URL(request.url()).pathname;
-    this.requests.push({ method, path, body: request.postDataJSON() });
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const body = request.postDataJSON();
+    this.requests.push({ method, path, body, ...(url.search && { query: url.search }) });
     if (this.#hanging.has(`${method} ${path}`)) {
       return;
     }
@@ -87,11 +99,16 @@ export class FakeApi {
     if (failure?.[0] === 0) {
       return route.abort('internetdisconnected');
     }
-    const [status, json] = failure ?? this.#reply(method, path);
+    const [status, json] = failure ?? this.#reply(method, path, body, url.searchParams);
     return route.fulfill({ status, json, headers: CORS });
   }
 
-  #reply(method: string, path: string): Reply {
+  #reply(
+    method: string,
+    path: string,
+    body: { games?: { id: string }[] } | null,
+    query: URLSearchParams,
+  ): Reply {
     if (this.accessExpired && path !== '/auth/refresh') {
       return [401, { message: 'Unauthorized' }];
     }
@@ -105,9 +122,34 @@ export class FakeApi {
         }
         this.accessExpired = false;
         return [200, {}];
+      case 'DELETE /motdit/data':
+        return [200, { message: 'Game data deleted', code: 'motdit.data.deleted' }];
       case 'POST /auth/logout':
         this.user = null;
         return [201, { message: 'Logged out', code: 'auth.logout.success' }];
+      case 'POST /motdit/games': {
+        const ids = (body?.games ?? []).map(({ id }) => id);
+        return this.rejectGames
+          ? [
+              200,
+              {
+                accepted: [],
+                duplicates: [],
+                rejected: ids.map((id) => ({ id, code: 'motdit.game.inconsistent_result' })),
+              },
+            ]
+          : [200, { accepted: ids, duplicates: [], rejected: [] }];
+      }
+      case 'GET /motdit/sync':
+        // Everything the first time, nothing new afterwards
+        return query.has('since')
+          ? [200, { serverTime: SERVER_TIME, full: false, games: [], cycles: [] }]
+          : [200, { serverTime: SERVER_TIME, full: true, cycles: [], ...this.account }];
+      case 'GET /motdit/stats':
+        return [
+          200,
+          { filter: Object.fromEntries(query), played: this.account.games.length, ...this.stats },
+        ];
       default:
         return [404, { message: 'Not Found' }];
     }

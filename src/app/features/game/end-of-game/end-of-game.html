@@ -26,9 +26,19 @@
     </div>
     <div class="end__stat end__stat--score">
       <dt>{{ 'end.score' | transloco }}</dt>
-      <dd>{{ score() }}</dd>
+      <dd>
+        {{ score() }}
+        @if (totals()?.record) {
+          <span class="end__record">{{ 'end.newRecord' | transloco }}</span>
+        }
+      </dd>
     </div>
   </dl>
+  @if (total()) {
+    <p class="end__total">
+      {{ 'end.total' | transloco }} <strong>{{ total() }}</strong>
+    </p>
+  }
   @if (!auth.signedIn()) {
     @if (online()) {
       <a

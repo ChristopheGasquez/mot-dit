@@ -2,16 +2,15 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { Observable, of, throwError } from 'rxjs';
 
 import fr from '../../../../public/i18n/fr.json';
 import { GameStatus, Session } from '../../core/models/motdit.model';
 import { AuthService } from '../../core/services/auth.service';
-import { ConfirmService } from '../../core/services/confirm.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
-import { ToastService } from '../../core/services/toast.service';
+import { SignOutService } from '../../core/services/sign-out.service';
 import { PlayerMenu } from './player-menu';
+import { SyncService } from '../../core/services/sync.service';
 
 const LOGIN_URL = 'https://admin.test/auth/login?returnUrl=x';
 
@@ -19,20 +18,18 @@ describe('PlayerMenu', () => {
   const session = signal<Session>({ profile: 'guest' });
   const signedIn = signal(false);
   const online = signal(true);
+  const pending = signal(0);
   const status = signal<GameStatus | null>('playing');
-  const logout = vi.fn<() => Observable<void>>();
-  const ask = vi.fn<(key: string) => Observable<boolean>>();
-  const show = vi.fn();
+  const signOut = vi.fn();
   let fixture: ComponentFixture<PlayerMenu>;
 
   beforeEach(() => {
     session.set({ profile: 'guest' });
     signedIn.set(false);
     online.set(true);
+    pending.set(0);
     status.set('playing');
-    logout.mockReset();
-    ask.mockReset();
-    show.mockReset();
+    signOut.mockReset();
     TestBed.configureTestingModule({
       imports: [
         PlayerMenu,
@@ -44,14 +41,14 @@ describe('PlayerMenu', () => {
       ],
       providers: [
         provideRouter([]),
+        { provide: SyncService, useValue: { pending } },
         {
           provide: AuthService,
-          useValue: { session, signedIn, logout, loginUrl: LOGIN_URL },
+          useValue: { session, signedIn, loginUrl: LOGIN_URL },
         },
         { provide: ConnectivityService, useValue: { online } },
         { provide: GameService, useValue: { status } },
-        { provide: ConfirmService, useValue: { ask } },
-        { provide: ToastService, useValue: { show } },
+        { provide: SignOutService, useValue: { signOut } },
       ],
     });
   });
@@ -103,6 +100,20 @@ describe('PlayerMenu', () => {
     });
   });
 
+  it('shows a discreet icon while data waits to be sent (CA-77)', () => {
+    signIn();
+    expect(render().querySelector('.player__sync')).toBeNull();
+
+    pending.set(3);
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('.player__sync')
+        ?.getAttribute('aria-label'),
+    ).toBe('Données en attente de synchronisation');
+  });
+
   it('opens the menu of a guest in a game (CA-95)', () => {
     const items = openMenu(render(true));
 
@@ -134,9 +145,13 @@ describe('PlayerMenu', () => {
     expect(item(openMenu(page), 'Abandonner la partie').getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('disables signing in and out offline', () => {
+  it('disables signing in and out offline, saying why (CA-71)', () => {
     online.set(false);
-    expect(item(openMenu(render(true)), 'Se connecter').getAttribute('aria-disabled')).toBe('true');
+    const signInItem = openMenu(render(true)).find((i) => i.textContent?.includes('Se connecter'));
+    expect(signInItem?.getAttribute('aria-disabled')).toBe('true');
+    expect(signInItem?.querySelector('.menu__hint')?.textContent).toContain(
+      'Connexion disponible en ligne uniquement',
+    );
 
     document.querySelector('.cdk-overlay-container')?.replaceChildren();
     signIn();
@@ -145,35 +160,11 @@ describe('PlayerMenu', () => {
     );
   });
 
-  describe('signing out', () => {
-    beforeEach(() => signIn());
+  it('signs out through the shared sign-out', () => {
+    signIn();
 
-    it('asks first, and stays signed in on second thoughts', () => {
-      ask.mockReturnValue(of(false));
+    item(openMenu(render()), 'Se déconnecter').click();
 
-      item(openMenu(render()), 'Se déconnecter').click();
-
-      expect(ask).toHaveBeenCalledWith('confirm.signOut');
-      expect(logout).not.toHaveBeenCalled();
-    });
-
-    it('signs out once confirmed', () => {
-      ask.mockReturnValue(of(true));
-      logout.mockReturnValue(of(undefined));
-
-      item(openMenu(render()), 'Se déconnecter').click();
-
-      expect(logout).toHaveBeenCalled();
-      expect(show).not.toHaveBeenCalled();
-    });
-
-    it('tells when it failed', () => {
-      ask.mockReturnValue(of(true));
-      logout.mockReturnValue(throwError(() => new Error('offline')));
-
-      item(openMenu(render()), 'Se déconnecter').click();
-
-      expect(show).toHaveBeenCalledWith('account.signOutError');
-    });
+    expect(signOut).toHaveBeenCalled();
   });
 });

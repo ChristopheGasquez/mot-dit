@@ -20,6 +20,24 @@
   </svg>
 </ng-template>
 
+@if (pending()) {
+  <svg
+    class="player__sync"
+    role="img"
+    viewBox="0 0 24 24"
+    width="18"
+    height="18"
+    [attr.aria-label]="'header.a11y.pendingSync' | transloco">
+    <path
+      d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18M12 12v7m-3-4 3-3 3 3"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round" />
+  </svg>
+}
+
 @if (!auth.signedIn() && !inGame()) {
   @if (online()) {
     <a
@@ -88,7 +106,7 @@
         class="menu__item"
         cdkMenuItem
         [cdkMenuItemDisabled]="!online()"
-        (cdkMenuItemTriggered)="signOut()">
+        (cdkMenuItemTriggered)="signOut.signOut()">
         {{ 'playerMenu.signOut' | transloco }}
       </button>
     } @else {
@@ -97,8 +115,11 @@
         cdkMenuItem
         [href]="auth.loginUrl"
         [cdkMenuItemDisabled]="!online()"
-        >{{ 'playerMenu.signIn' | transloco }}</a
-      >
+        >{{ 'playerMenu.signIn' | transloco }}
+        @if (!online()) {
+          <span class="menu__hint">{{ 'home.signInOffline' | transloco }}</span>
+        }
+      </a>
     }
   </div>
 </ng-template>
