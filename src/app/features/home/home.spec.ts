@@ -2,14 +2,16 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideRouter, Router } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 
 import fr from '../../../../public/i18n/fr.json';
-import { GameStatus, Session } from '../../core/models/motdit.model';
+import { CurrentGame, GameStatus, Session } from '../../core/models/motdit.model';
 import { AuthService } from '../../core/services/auth.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
 import { LanguageService } from '../../core/services/language.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { Home } from './home';
 
 const LOGIN_URL = 'https://admin.test/auth/login?returnUrl=x';
@@ -23,6 +25,10 @@ describe('Home', () => {
   const logout = vi.fn();
   const start = vi.fn();
   const status = signal<GameStatus | null>(null);
+  const game = signal<Partial<CurrentGame> | null>(null);
+  const cancel = vi.fn();
+  const abandon = vi.fn();
+  const ask = vi.fn<(key: string) => Observable<boolean>>();
   let fixture: ComponentFixture<Home>;
 
   function render(): HTMLElement {
@@ -33,6 +39,10 @@ describe('Home', () => {
 
   function button(page: HTMLElement, name: string): HTMLButtonElement | undefined {
     return [...page.querySelectorAll('button')].find((b) => b.textContent?.trim() === name);
+  }
+
+  function choice(page: HTMLElement, label: string): HTMLButtonElement | null {
+    return page.querySelector(`button[aria-label="${label}"]`);
   }
 
   function signIn(): void {
@@ -49,6 +59,11 @@ describe('Home', () => {
     logout.mockReset();
     start.mockReset();
     status.set(null);
+    game.set(null);
+    cancel.mockReset();
+    abandon.mockReset();
+    ask.mockReset();
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [
         Home,
@@ -71,22 +86,97 @@ describe('Home', () => {
           },
         },
         { provide: ConnectivityService, useValue: { online } },
-        { provide: GameService, useValue: { start, status } },
+        { provide: GameService, useValue: { start, status, game, cancel, abandon } },
+        { provide: ConfirmService, useValue: { ask } },
         { provide: LanguageService, useValue: { lang: signal('fr') } },
         provideRouter([]),
       ],
     });
   });
 
-  it('starts a game with the provisional defaults, then opens it', () => {
+  it('starts a game in the chosen language and length, then opens it', () => {
     start.mockReturnValue(of(undefined));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const page = render();
 
+    button(page, 'English')?.click();
+    choice(page, '6 lettres')?.click();
     button(page, 'Jouer')?.click();
 
-    expect(start).toHaveBeenCalledWith('fr', 8, true);
+    expect(start).toHaveBeenCalledWith('en', 6, true);
     expect(navigate).toHaveBeenCalledWith(['/game']);
+  });
+
+  it('shows the choices made, 8 letters at first (CA-55)', () => {
+    const page = render();
+
+    expect(button(page, 'Français')?.getAttribute('aria-pressed')).toBe('true');
+    expect(button(page, 'English')?.getAttribute('aria-pressed')).toBe('false');
+    expect(choice(page, '8 lettres')?.getAttribute('aria-pressed')).toBe('true');
+    expect(choice(page, '5 lettres')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('remembers the last choices (CA-56)', () => {
+    TestBed.inject(SettingsService).update({ wordLang: 'en', wordLength: 6 });
+
+    const page = render();
+
+    expect(button(page, 'English')?.getAttribute('aria-pressed')).toBe('true');
+    expect(choice(page, '6 lettres')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  describe('with a game being played', () => {
+    beforeEach(() => status.set('playing'));
+
+    it('cancels a game without any guess, without asking (CA-34)', () => {
+      game.set({ guesses: [] });
+      const page = render();
+
+      choice(page, '5 lettres')?.click();
+      fixture.detectChanges();
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(cancel).toHaveBeenCalled();
+      expect(abandon).not.toHaveBeenCalled();
+      expect(choice(page, '5 lettres')?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('asks before giving up a game with a guess; kept on second thoughts (CA-35)', () => {
+      game.set({ guesses: ['JOUETS'] });
+      ask.mockReturnValue(of(false));
+      const page = render();
+
+      button(page, 'English')?.click();
+      fixture.detectChanges();
+
+      expect(ask).toHaveBeenCalledWith('confirm.changeSettings');
+      expect(abandon).not.toHaveBeenCalled();
+      expect(cancel).not.toHaveBeenCalled();
+      expect(button(page, 'Français')?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('abandons the game, then changes, once confirmed (CA-35)', () => {
+      game.set({ guesses: ['JOUETS'] });
+      ask.mockReturnValue(of(true));
+      const page = render();
+
+      button(page, 'English')?.click();
+      fixture.detectChanges();
+
+      expect(abandon).toHaveBeenCalled();
+      expect(button(page, 'English')?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('does nothing on the choice already made', () => {
+      game.set({ guesses: ['JOUETS'] });
+      const page = render();
+
+      button(page, 'Français')?.click();
+      choice(page, '8 lettres')?.click();
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(cancel).not.toHaveBeenCalled();
+    });
   });
 
   it('resumes the game being played instead of starting one (CA-37)', () => {
