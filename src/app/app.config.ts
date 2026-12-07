@@ -15,6 +15,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AppConfigService } from './core/services/app-config.service';
 import { AuthService } from './core/services/auth.service';
 import { LanguageService } from './core/services/language.service';
+import { SoundService } from './core/services/sound.service';
 import { TranslocoHttpLoader } from './core/services/transloco-loader.service';
 
 export const i18nConfig: Partial<TranslocoConfig> = {
@@ -43,6 +44,8 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(() => {
       inject(LanguageService);
+      // Listens from startup: the first action on the page unlocks the sounds (CA-103)
+      inject(SoundService);
     }),
     provideAppInitializer(() => {
       const auth = inject(AuthService);

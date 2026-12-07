@@ -7,13 +7,19 @@ import { filter, tap } from 'rxjs';
 
 import { ConfirmService } from '../../core/services/confirm.service';
 import { GameService } from '../../core/services/game.service';
+import { HapticsService } from '../../core/services/haptics.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { SoundService } from '../../core/services/sound.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Toast } from '../../shared/components/toast/toast';
 import { PlayerMenu } from '../player-menu/player-menu';
 import { Grid } from './grid/grid';
 import { Keyboard, KeyboardLayout } from './keyboard/keyboard';
 import { Timer } from './timer/timer';
+
+// Spec: short for a found letter, none for an absent one, a double one for a refused word
+const TILE_VIBRATION_MS = 30;
+const REFUSED_VIBRATION = [30, 60, 30];
 
 @Component({
   imports: [RouterLink, RouterOutlet, TranslocoPipe, Grid, Keyboard, PlayerMenu, Timer, Toast],
@@ -30,7 +36,9 @@ export class Game {
   readonly #confirm = inject(ConfirmService);
   readonly #destroyRef = inject(DestroyRef);
   readonly #dialog = inject(Dialog);
+  readonly #haptics = inject(HapticsService);
   readonly #settings = inject(SettingsService);
+  readonly #sound = inject(SoundService);
   readonly #toast = inject(ToastService);
 
   protected readonly service = inject(GameService);
@@ -57,6 +65,21 @@ export class Game {
     effect(() => {
       if (this.service.finished() && !this.service.revealing()) {
         void untracked(() => router.navigate(['end'], { relativeTo: route }));
+      }
+    });
+
+    // Each tile sounds its state as it turns over (CA-102)
+    effect(() => {
+      const revealed = this.service.revealed();
+      if (!this.service.revealing() || revealed === 0) {
+        return;
+      }
+      const state = untracked(() => this.service.evaluations().at(-1)?.[revealed - 1]);
+      if (state) {
+        this.#sound.play(state);
+        if (state !== 'absent') {
+          this.#haptics.vibrate(TILE_VIBRATION_MS);
+        }
       }
     });
   }
@@ -92,6 +115,8 @@ export class Game {
     if (error) {
       this.#toast.show(`game.messages.${error}`);
       this.shaking.set(true);
+      this.#sound.play('refused');
+      this.#haptics.vibrate(REFUSED_VIBRATION);
     }
   }
 

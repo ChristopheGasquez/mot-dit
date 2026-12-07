@@ -12,7 +12,9 @@ import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
+import { HapticsService } from '../../core/services/haptics.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { SoundService } from '../../core/services/sound.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PlayerMenu } from '../player-menu/player-menu';
 import { Game } from './game';
@@ -41,6 +43,8 @@ describe('Game', () => {
   const game = signal<CurrentGame | null>(GAME);
   const show = vi.fn();
   const ask = vi.fn();
+  const play = vi.fn();
+  const vibrate = vi.fn();
   const service = {
     game,
     evaluations: signal<LetterState[][]>([]),
@@ -64,6 +68,8 @@ describe('Game', () => {
     localStorage.clear();
     game.set(GAME);
     service.revealing.set(false);
+    service.revealed.set(0);
+    service.evaluations.set([]);
     service.finished.set(null);
     service.status.set('playing');
     vi.clearAllMocks();
@@ -81,6 +87,8 @@ describe('Game', () => {
         { provide: GameService, useValue: service },
         { provide: ToastService, useValue: { message: signal(null), show } },
         { provide: ConfirmService, useValue: { ask } },
+        { provide: SoundService, useValue: { play } },
+        { provide: HapticsService, useValue: { vibrate } },
         {
           provide: AuthService,
           useValue: { session: signal({ profile: 'guest' }), signedIn: signal(false) },
@@ -126,6 +134,45 @@ describe('Game', () => {
 
     game.set({ ...GAME, lang: 'en' });
     expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
+  });
+
+  describe('sounds and vibrations', () => {
+    it('sounds each tile as it turns over, a short vibration for a found letter (CA-102)', () => {
+      const fixture = TestBed.createComponent(Game);
+      fixture.detectChanges();
+      game.set({ ...GAME, guesses: ['JAUNES'] });
+      service.evaluations.set([['correct', 'present', 'absent', 'absent', 'absent', 'absent']]);
+      service.revealing.set(true);
+
+      for (let tile = 1; tile <= 3; tile++) {
+        service.revealed.set(tile);
+        fixture.detectChanges();
+      }
+      service.revealing.set(false);
+      fixture.detectChanges();
+
+      expect(play.mock.calls).toEqual([['correct'], ['present'], ['absent']]);
+      expect(vibrate.mock.calls).toEqual([[30], [30]]);
+    });
+
+    it('plays nothing outside a reveal', () => {
+      service.revealed.set(6);
+      service.evaluations.set([['correct', 'correct', 'correct', 'correct', 'correct', 'correct']]);
+
+      render();
+
+      expect(play).not.toHaveBeenCalled();
+    });
+
+    it('sounds a refused guess, with a double vibration', () => {
+      service.submit.mockReturnValueOnce('unknownWord');
+      const page = render();
+
+      key(page, 'Entrée').click();
+
+      expect(play).toHaveBeenCalledWith('refused');
+      expect(vibrate).toHaveBeenCalledWith([30, 60, 30]);
+    });
   });
 
   it('turns the sound off from the header, as the setting (CA-101)', () => {
@@ -250,7 +297,7 @@ describe('Game', () => {
   });
 
   it('tells a refused guess and shakes the current row (CA-10 to CA-12)', () => {
-    service.submit.mockReturnValue('unknownWord');
+    service.submit.mockReturnValueOnce('unknownWord');
     const fixture = TestBed.createComponent(Game);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
