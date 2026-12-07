@@ -59,11 +59,37 @@
 }
 
 .end__stat--score {
+  // Anchors the record badge on its corner
+  position: relative;
   border-color: var(--mdt-color-accent);
 
   dd {
     color: var(--mdt-color-accent-text);
   }
+}
+
+// Total of the account under the figures
+.end__total {
+  margin: 0;
+  padding: var(--mdt-space-3);
+  border-radius: var(--mdt-radius-control);
+  background-color: var(--mdt-color-surface-strong);
+  text-align: center;
+}
+
+// Hung askew on the corner of the score
+.end__record {
+  position: absolute;
+  top: -11px;
+  right: -12px;
+  padding: 2px var(--mdt-space-3);
+  border-radius: var(--mdt-radius-pill);
+  background-color: var(--mdt-color-present);
+  box-shadow: var(--mdt-shadow-glow-present);
+  color: var(--mdt-color-on-present);
+  font: var(--mdt-font-small);
+  font-weight: 700;
+  transform: rotate(10deg);
 }
 
 .end__invite {

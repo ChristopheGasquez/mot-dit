@@ -484,6 +484,55 @@ describe('SyncService', () => {
     });
   });
 
+  describe('stats of a game starting (data model)', () => {
+    it('loads the stats of its combination, kept with the others', async () => {
+      const service = await idle();
+      storage.saveStats(USER, { 'all-all': stats('all') });
+
+      service.refreshStats('en', 7);
+      const request = http.expectOne((r) => r.url === STATS);
+      expect(request.request.params.toString()).toBe('lang=en&wordLength=7');
+      request.flush(stats('en-7'));
+
+      expect(storage.stats(USER)).toEqual({ 'all-all': stats('all'), 'en-7': stats('en-7') });
+    });
+
+    it('keeps the cached stats when it fails', async () => {
+      const service = await idle();
+      storage.saveStats(USER, { 'en-7': stats('old') });
+
+      service.refreshStats('en', 7);
+      http.expectOne((r) => r.url === STATS).flush({}, { status: 503, statusText: 'Unavailable' });
+
+      expect(storage.stats(USER)).toEqual({ 'en-7': stats('old') });
+    });
+
+    it('asks nothing for a guest or offline', () => {
+      const service = create();
+      service.refreshStats('en', 7);
+
+      verified.set(true);
+      online.set(false);
+      service.refreshStats('en', 7);
+
+      http.expectNone((r) => r.url === STATS);
+    });
+
+    it('stays when a sync ends meanwhile', async () => {
+      verified.set(true);
+      const service = create();
+      await settle();
+
+      service.refreshStats('en', 7);
+      http
+        .expectOne((r) => r.url === STATS && r.params.has('lang') && r.params.get('lang') === 'en')
+        .flush(stats('en-7'));
+      await answerDownload();
+
+      expect(storage.stats(USER)['en-7']).toEqual(stats('en-7'));
+    });
+  });
+
   describe('back online or on the game', () => {
     it('sends the queue of a confirmed account', async () => {
       const service = await idle();

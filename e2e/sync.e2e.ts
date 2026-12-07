@@ -239,3 +239,71 @@ test('S28 a reset the API refuses erases nothing and says so (CA-85)', async ({ 
     'motdit:user:u1:stats',
   ]);
 });
+
+/** Wins at once a game whose only word is MAGASINS; answers the score of the end window. */
+async function winAtOnce(page: Page): Promise<number> {
+  await page.route('**/dict/fr-8.json', (route) =>
+    route.fulfill({
+      json: { version: 'test', lang: 'fr', wordLength: 8, solutions: ['MAGASINS'], extra: [] },
+    }),
+  );
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await page.getByRole('group', { name: 'Clavier AZERTY' }).waitFor();
+  for (const letter of 'AGASINS') {
+    await page.getByRole('button', { name: letter, exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Entrée' }).click();
+  const score = page.getByRole('dialog', { name: 'Bravo !' }).locator('.end__stat--score dd');
+  // Digits only: the record badge sits in the same cell
+  return Number((await score.textContent())?.replace(/\D/g, ''));
+}
+
+function totalShown(page: Page): Promise<number> {
+  return page
+    .locator('.end__total strong')
+    .textContent()
+    .then((text) => Number(text?.replace(/\s/g, '')));
+}
+
+test('S29 the end window shows the total of the account and a new record (CA-47)', async ({
+  page,
+  api,
+}) => {
+  api.stats = { totalScore: 20_000, bestScore: 1 };
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: SYNC_ICON })).toHaveCount(0);
+
+  const score = await winAtOnce(page);
+
+  expect(await totalShown(page)).toBe(20_000 + score);
+  await expect(page.locator('.end__stat--score .end__record')).toHaveText('Record');
+});
+
+test('S30 games not sent yet count in the total and the best score (CA-48)', async ({
+  page,
+  api,
+}) => {
+  await seedStorage(page, {
+    'motdit:session': { profile: 'user:u1', name: 'Player u1' },
+    'motdit:user:u1:stats': { 'all-all': { totalScore: 20_000 } },
+    'motdit:user:u1:queue': [
+      {
+        kind: 'game',
+        game: {
+          id: '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9cd1',
+          lang: 'fr',
+          wordLength: 8,
+          score: 99_999,
+        },
+      },
+    ],
+  });
+  api.fail('POST', '/motdit/games', 500);
+  api.stats = { totalScore: 0, bestScore: 1 };
+  await page.goto('/');
+
+  const score = await winAtOnce(page);
+
+  expect(await totalShown(page)).toBe(20_000 + 99_999 + score);
+  await expect(page.locator('.end__record')).toHaveCount(0);
+});

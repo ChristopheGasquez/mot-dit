@@ -13,6 +13,7 @@ import {
   Profile,
   WordLength,
 } from '../models/motdit.model';
+import { accountTotals, AccountTotals } from '../motdit/account-totals';
 import { evaluate } from '../motdit/evaluate';
 import { keyboardState } from '../motdit/keyboard-state';
 import { pickWord } from '../motdit/pick-word';
@@ -46,6 +47,10 @@ export class GameService {
   readonly #finished = signal<FinishedGame | null>(null);
   /** The game just over, kept on the device: what the end window shows. */
   readonly finished = this.#finished.asReadonly();
+
+  readonly #totals = signal<AccountTotals | null>(null);
+  /** Total and record of the game just over; null for a guest (CA-46, CA-47, CA-48). */
+  readonly totals = this.#totals.asReadonly();
 
   readonly #revealing = signal(false);
   /** While the last guess turns over, the game ignores any input (CA-19). */
@@ -106,6 +111,7 @@ export class GameService {
     this.#revealing.set(false);
     this.#since = null;
     this.#finished.set(null);
+    this.#totals.set(null);
     this.#game.set(null);
     this.#dictionary = undefined;
     this.#restore(profile);
@@ -135,6 +141,9 @@ export class GameService {
         // The clock starts when the grid shows (CA-40)
         this.#since = null;
         this.#finished.set(null);
+        this.#totals.set(null);
+        // What the record of this game will compare to (data model)
+        this.#sync.refreshStats(lang, wordLength);
         const word = this.#draw(lang, wordLength, dictionary.solutions);
         this.#update({
           id: crypto.randomUUID(),
@@ -293,6 +302,11 @@ export class GameService {
     });
     this.#finished.set(finished);
     this.#sync.enqueue(profile, { kind: 'game', game: finished });
+    this.#totals.set(
+      profile === 'guest'
+        ? null
+        : accountTotals(finished, this.#storage.stats(profile), this.#storage.queue(profile)),
+    );
   }
 
   // Tile i turns over at i steps; the reveal ends once the last one has turned
