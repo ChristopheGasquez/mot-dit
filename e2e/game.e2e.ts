@@ -466,6 +466,29 @@ test('G19 settings: language, keyboard and first letter (CA-100, CA-106) @mobile
   await expect(row(page, 0).first()).toHaveText('');
 });
 
+test('G20 the header sound icon is the Sounds setting, kept (CA-101) @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.getByRole('button', { name: 'Couper le son' }).click();
+  await expect(page.getByRole('button', { name: 'Activer le son' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Activer le son' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Paramètres' }).click();
+  await expect(page.getByRole('switch', { name: 'Sons' })).toHaveAttribute('aria-checked', 'false');
+});
+
+test('G21 no Vibrations setting on a device that cannot vibrate (CA-104)', async ({ page }) => {
+  await page.addInitScript(() => delete (Navigator.prototype as Partial<Navigator>).vibrate);
+  await page.goto('/settings');
+
+  await expect(page.getByRole('switch', { name: 'Sons' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Vibrations' })).toHaveCount(0);
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 

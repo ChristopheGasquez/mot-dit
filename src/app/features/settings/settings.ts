@@ -24,6 +24,8 @@ export class Settings {
   protected readonly prefs = this.#settings.prefs;
   protected readonly keyboards: Prefs['keyboard'][] = ['auto', 'azerty', 'qwerty'];
   protected readonly langs: Lang[] = ['fr', 'en'];
+  // iPhone cannot vibrate: the setting would do nothing (CA-104)
+  protected readonly canVibrate = 'vibrate' in navigator;
   protected readonly keyboardLabels: Record<Prefs['keyboard'], string> = {
     auto: 'settings.keyboardAuto',
     azerty: 'settings.keyboardAzerty',
