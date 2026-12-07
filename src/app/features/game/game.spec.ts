@@ -128,6 +128,19 @@ describe('Game', () => {
     expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
   });
 
+  it('turns the sound off from the header, as the setting (CA-101)', () => {
+    const fixture = TestBed.createComponent(Game);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.game__sound') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Couper le son');
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(SettingsService).prefs().sound).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Activer le son');
+  });
+
   it('keeps the layout chosen in the settings (CA-106)', () => {
     TestBed.inject(SettingsService).update({ keyboard: 'qwerty' });
 

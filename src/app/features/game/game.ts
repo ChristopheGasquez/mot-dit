@@ -35,6 +35,7 @@ export class Game {
 
   protected readonly service = inject(GameService);
   protected readonly shaking = signal(false);
+  protected readonly sound = computed(() => this.#settings.prefs().sound);
 
   // 'auto' follows the word language (CA-105); a forced layout stays (CA-106)
   protected readonly layout = computed<KeyboardLayout>(() => {
@@ -58,6 +59,11 @@ export class Game {
         void untracked(() => router.navigate(['end'], { relativeTo: route }));
       }
     });
+  }
+
+  /** Same setting as Sounds in the settings, kept for the next visit (CA-101). */
+  protected toggleSound(): void {
+    this.#settings.update({ sound: !this.sound() });
   }
 
   protected onVisibilityChange(): void {

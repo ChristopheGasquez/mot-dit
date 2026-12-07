@@ -93,6 +93,32 @@
   </div>
 </section>
 
+<section>
+  <h3 class="settings__section">{{ 'settings.sections.soundAndVibration' | transloco }}</h3>
+  <div class="settings__row">
+    <span class="settings__label">{{ 'settings.sounds' | transloco }}</span>
+    <button
+      type="button"
+      class="settings__switch"
+      role="switch"
+      [attr.aria-label]="'settings.sounds' | transloco"
+      [attr.aria-checked]="prefs().sound"
+      (click)="update({ sound: !prefs().sound })"></button>
+  </div>
+  @if (canVibrate) {
+    <div class="settings__row">
+      <span class="settings__label">{{ 'settings.vibrations' | transloco }}</span>
+      <button
+        type="button"
+        class="settings__switch"
+        role="switch"
+        [attr.aria-label]="'settings.vibrations' | transloco"
+        [attr.aria-checked]="prefs().vibration"
+        (click)="update({ vibration: !prefs().vibration })"></button>
+    </div>
+  }
+</section>
+
 <!-- Profile link and sign-out (lot 3), data reset (MD-317) and About (MD-507) come later -->
 <section>
   <h3 class="settings__section">{{ 'settings.sections.account' | transloco }}</h3>

@@ -27,6 +27,8 @@ describe('Settings', () => {
     signedIn.set(false);
     online.set(true);
     close.mockReset();
+    // Not in jsdom: a device that vibrates
+    Object.defineProperty(navigator, 'vibrate', { value: vi.fn(), configurable: true });
     TestBed.configureTestingModule({
       imports: [
         Settings,
@@ -47,6 +49,7 @@ describe('Settings', () => {
   afterEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
+    delete (navigator as Partial<Navigator>).vibrate;
   });
 
   function render(): HTMLElement {
@@ -99,6 +102,29 @@ describe('Settings', () => {
 
     expect(prefs().uiLang).toBe('en');
     expect(prefs().wordLang).toBe('fr');
+  });
+
+  it.each([
+    { name: 'Sons', setting: 'sound' as const },
+    { name: 'Vibrations', setting: 'vibration' as const },
+  ])('turns $name off', ({ name, setting }) => {
+    const page = render();
+    expect(control(page, name).getAttribute('aria-checked')).toBe('true');
+
+    control(page, name).click();
+    fixture.detectChanges();
+
+    expect(prefs()[setting]).toBe(false);
+    expect(control(page, name).getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('hides Vibrations on a device that cannot vibrate (CA-104)', () => {
+    delete (navigator as Partial<Navigator>).vibrate;
+
+    const page = render();
+
+    expect(control(page, 'Sons')).toBeDefined();
+    expect(control(page, 'Vibrations')).toBeUndefined();
   });
 
   it('closes', () => {
