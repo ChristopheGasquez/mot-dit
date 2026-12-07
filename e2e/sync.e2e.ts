@@ -254,7 +254,8 @@ async function winAtOnce(page: Page): Promise<number> {
   }
   await page.getByRole('button', { name: 'Entrée' }).click();
   const score = page.getByRole('dialog', { name: 'Bravo !' }).locator('.end__stat--score dd');
-  return Number((await score.textContent())?.replace(/\s/g, ''));
+  // Digits only: the record badge sits in the same cell
+  return Number((await score.textContent())?.replace(/\D/g, ''));
 }
 
 function totalShown(page: Page): Promise<number> {
