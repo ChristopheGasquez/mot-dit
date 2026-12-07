@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject, untracked } from '@angular/core';
 import {
   NavigationCancel,
   NavigationCancellationCode,
@@ -10,6 +10,9 @@ import {
 } from '@angular/router';
 import { filter, take, tap } from 'rxjs/operators';
 
+import { AuthService } from './core/services/auth.service';
+import { ToastService } from './core/services/toast.service';
+
 @Component({
   imports: [RouterOutlet],
   selector: 'app-root',
@@ -17,6 +20,9 @@ import { filter, take, tap } from 'rxjs/operators';
   templateUrl: './app.html',
 })
 export class App {
+  readonly #auth = inject(AuthService);
+  readonly #toast = inject(ToastService);
+
   constructor() {
     const loader = inject(DOCUMENT).querySelector('.app-loader');
     // The startup screen stays until the first page; a redirect is not the end
@@ -33,5 +39,12 @@ export class App {
         tap(() => loader?.remove()),
       )
       .subscribe();
+
+    // Wherever the player lands: back from sign-in, the game screen may be the one (CA-135)
+    effect(() => {
+      if (this.#auth.accessDenied()) {
+        untracked(() => this.#toast.show('account.accessDenied'));
+      }
+    });
   }
 }

@@ -20,7 +20,6 @@ describe('Home', () => {
   const session = signal<Session>({ profile: 'guest' });
   const signedIn = signal(false);
   const reconnectNeeded = signal(false);
-  const accessDenied = signal(false);
   const online = signal(true);
   const logout = vi.fn();
   const start = vi.fn();
@@ -54,7 +53,6 @@ describe('Home', () => {
     session.set({ profile: 'guest' });
     signedIn.set(false);
     reconnectNeeded.set(false);
-    accessDenied.set(false);
     online.set(true);
     logout.mockReset();
     start.mockReset();
@@ -82,7 +80,6 @@ describe('Home', () => {
             session,
             signedIn,
             reconnectNeeded,
-            accessDenied,
             logout,
             loginUrl: LOGIN_URL,
           },
@@ -227,14 +224,6 @@ describe('Home', () => {
 
     expect(page.querySelector('a.home__account')).toBeNull();
     expect(page.textContent).toContain('Connexion disponible en ligne uniquement');
-  });
-
-  it('tells a guest whose account has no access', () => {
-    accessDenied.set(true);
-
-    expect(render().querySelector('[role="alert"]')?.textContent).toContain(
-      "Votre compte n'a pas accès à Mot Dit. Vous jouez en invité.",
-    );
   });
 
   it('greets a signed-in player, whose sign-out is in the player menu', () => {

@@ -81,9 +81,6 @@
     } @else {
       <p>{{ 'home.signInOffline' | transloco }}</p>
     }
-    @if (auth.accessDenied()) {
-      <p role="alert">{{ 'account.accessDenied' | transloco }}</p>
-    }
   }
   <section class="home__choice">
     <h2

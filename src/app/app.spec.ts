@@ -5,6 +5,8 @@ import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs/operators';
 
 import { App } from './app';
+import { AuthService } from './core/services/auth.service';
+import { ToastService } from './core/services/toast.service';
 import { appConfig } from './app.config';
 
 @Component({ template: '' })
@@ -27,6 +29,19 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
 
     expect((fixture.nativeElement as HTMLElement).querySelector('router-outlet')).toBeTruthy();
+  });
+
+  it('tells an account without access, once, on any screen (CA-135)', () => {
+    const show = vi.spyOn(TestBed.inject(ToastService), 'show');
+    TestBed.createComponent(App);
+    TestBed.tick();
+    expect(show).not.toHaveBeenCalled();
+
+    TestBed.inject(AuthService).accessDenied.set(true);
+    TestBed.tick();
+    TestBed.tick();
+
+    expect(show.mock.calls).toEqual([['account.accessDenied']]);
   });
 
   it('leaves the service worker off outside production builds', () => {
