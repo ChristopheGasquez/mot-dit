@@ -14,8 +14,25 @@ const endOfGameConfig = {
   autoFocus: '.end__replay',
 };
 
+const rules = () => import('./features/rules/rules').then((m) => m.Rules);
+// Focus on "Let's go": Enter closes the rules at first launch
+const rulesConfig = {
+  ariaLabelledBy: 'rules-title',
+  backdropClass: 'dialog-backdrop',
+  panelClass: 'dialog-pane--sheet',
+  autoFocus: '.rules__start',
+};
+
 export const routes: Routes = [
-  { path: '', title: 'Mot Dit', component: Home, canActivate: [startGuard] },
+  {
+    path: '',
+    title: 'Mot Dit',
+    component: Home,
+    canActivate: [startGuard],
+    children: [
+      { path: 'rules', component: RoutedDialog, data: { dialog: rules, config: rulesConfig } },
+    ],
+  },
   {
     path: 'game',
     title: 'Mot Dit',

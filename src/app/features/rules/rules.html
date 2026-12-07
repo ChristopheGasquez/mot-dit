@@ -1,0 +1,60 @@
+<header class="rules__header">
+  <h2
+    id="rules-title"
+    class="rules__title">
+    {{ 'rules.title' | transloco }}
+  </h2>
+  <button
+    type="button"
+    class="rules__close"
+    [attr.aria-label]="'common.close' | transloco"
+    (click)="dialogRef.close()">
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true">
+      <path
+        d="M6 6l12 12M18 6L6 18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round" />
+    </svg>
+  </button>
+</header>
+<ul class="rules__items">
+  <li>{{ 'rules.items.goal' | transloco }}</li>
+  <li>{{ 'rules.items.validWord' | transloco }}</li>
+  <li>{{ 'rules.items.firstLetter' | transloco }}</li>
+</ul>
+<section>
+  <h3 class="rules__label">{{ 'rules.exampleTitle' | transloco }}</h3>
+  <!-- Described by the legend below -->
+  <p
+    class="rules__example"
+    aria-hidden="true">
+    @for (letter of letters; track $index) {
+      <span
+        class="rules__tile"
+        [attr.data-state]="$index === 0 ? 'correct' : $index === 1 ? 'present' : 'absent'"
+        >{{ letter }}</span
+      >
+    }
+  </p>
+  <ul class="rules__legend">
+    <li data-state="correct">{{ 'rules.exampleCorrect' | transloco: { letter: letters[0] } }}</li>
+    <li data-state="present">{{ 'rules.examplePresent' | transloco: { letter: letters[1] } }}</li>
+    <li data-state="absent">{{ 'rules.exampleAbsent' | transloco: { letters: absent } }}</li>
+  </ul>
+</section>
+<section>
+  <h3 class="rules__label">{{ 'rules.scoreTitle' | transloco }}</h3>
+  <p class="rules__text">{{ 'rules.scoreText' | transloco }}</p>
+</section>
+<button
+  type="button"
+  class="button button--primary rules__start"
+  (click)="dialogRef.close()">
+  {{ 'rules.start' | transloco }}
+</button>

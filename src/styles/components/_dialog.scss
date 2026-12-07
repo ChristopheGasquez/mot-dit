@@ -14,6 +14,19 @@
   color: var(--mdt-color-ink);
 }
 
+// Sheet (rules): along the bottom of the screen, as wide as the game column; align-self wins over
+// the centering the CDK sets inline on the wrapper
+.dialog-pane--sheet {
+  align-self: flex-end;
+}
+
+.dialog--sheet {
+  width: min(520px, 100vw);
+  max-height: 90dvh;
+  border-bottom: none;
+  border-radius: var(--mdt-radius-window) var(--mdt-radius-window) 0 0;
+}
+
 // Brand guidelines: windows stand on bg-overlay
 .dialog-backdrop {
   background-color: var(--mdt-color-bg-overlay);
