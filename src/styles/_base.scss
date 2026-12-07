@@ -16,7 +16,7 @@ body {
 // A long press on a control or a tile selects nothing (no text selection, no iOS callout)
 button,
 a,
-app-grid {
+app-grid * {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
