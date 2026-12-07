@@ -2,15 +2,13 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { Observable, of, throwError } from 'rxjs';
 
 import fr from '../../../../public/i18n/fr.json';
 import { GameStatus, Session } from '../../core/models/motdit.model';
 import { AuthService } from '../../core/services/auth.service';
-import { ConfirmService } from '../../core/services/confirm.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
-import { ToastService } from '../../core/services/toast.service';
+import { SignOutService } from '../../core/services/sign-out.service';
 import { PlayerMenu } from './player-menu';
 import { SyncService } from '../../core/services/sync.service';
 
@@ -22,9 +20,7 @@ describe('PlayerMenu', () => {
   const online = signal(true);
   const pending = signal(0);
   const status = signal<GameStatus | null>('playing');
-  const logout = vi.fn<() => Observable<void>>();
-  const ask = vi.fn<(key: string) => Observable<boolean>>();
-  const show = vi.fn();
+  const signOut = vi.fn();
   let fixture: ComponentFixture<PlayerMenu>;
 
   beforeEach(() => {
@@ -33,9 +29,7 @@ describe('PlayerMenu', () => {
     online.set(true);
     pending.set(0);
     status.set('playing');
-    logout.mockReset();
-    ask.mockReset();
-    show.mockReset();
+    signOut.mockReset();
     TestBed.configureTestingModule({
       imports: [
         PlayerMenu,
@@ -50,12 +44,11 @@ describe('PlayerMenu', () => {
         { provide: SyncService, useValue: { pending } },
         {
           provide: AuthService,
-          useValue: { session, signedIn, logout, loginUrl: LOGIN_URL },
+          useValue: { session, signedIn, loginUrl: LOGIN_URL },
         },
         { provide: ConnectivityService, useValue: { online } },
         { provide: GameService, useValue: { status } },
-        { provide: ConfirmService, useValue: { ask } },
-        { provide: ToastService, useValue: { show } },
+        { provide: SignOutService, useValue: { signOut } },
       ],
     });
   });
@@ -167,35 +160,11 @@ describe('PlayerMenu', () => {
     );
   });
 
-  describe('signing out', () => {
-    beforeEach(() => signIn());
+  it('signs out through the shared sign-out', () => {
+    signIn();
 
-    it('asks first, and stays signed in on second thoughts', () => {
-      ask.mockReturnValue(of(false));
+    item(openMenu(render()), 'Se déconnecter').click();
 
-      item(openMenu(render()), 'Se déconnecter').click();
-
-      expect(ask).toHaveBeenCalledWith('confirm.signOut');
-      expect(logout).not.toHaveBeenCalled();
-    });
-
-    it('signs out once confirmed', () => {
-      ask.mockReturnValue(of(true));
-      logout.mockReturnValue(of(undefined));
-
-      item(openMenu(render()), 'Se déconnecter').click();
-
-      expect(logout).toHaveBeenCalled();
-      expect(show).not.toHaveBeenCalled();
-    });
-
-    it('tells when it failed', () => {
-      ask.mockReturnValue(of(true));
-      logout.mockReturnValue(throwError(() => new Error('offline')));
-
-      item(openMenu(render()), 'Se déconnecter').click();
-
-      expect(show).toHaveBeenCalledWith('account.signOutError');
-    });
+    expect(signOut).toHaveBeenCalled();
   });
 });

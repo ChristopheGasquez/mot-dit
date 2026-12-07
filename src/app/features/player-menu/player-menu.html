@@ -106,7 +106,7 @@
         class="menu__item"
         cdkMenuItem
         [cdkMenuItemDisabled]="!online()"
-        (cdkMenuItemTriggered)="signOut()">
+        (cdkMenuItemTriggered)="signOut.signOut()">
         {{ 'playerMenu.signOut' | transloco }}
       </button>
     } @else {
