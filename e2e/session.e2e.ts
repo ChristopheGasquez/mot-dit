@@ -50,6 +50,12 @@ test('S4 signed in, refresh token rejected: the profile and its data stay', asyn
   await expect.poll(() => api.calls).toEqual(['GET /auth/me', 'POST /auth/refresh']);
   expect(await storedSession(page)).toEqual({ profile: 'user:u1', name: 'Player u1' });
   expect(await storedKeys(page)).toContain('motdit:user:u1:games');
+  // CA-80: invited to sign in again
+  await expect(page.locator('app-session-banner')).toContainText('Votre session a expiré.');
+  await expect(page.getByRole('link', { name: 'Se reconnecter' })).toHaveAttribute(
+    'href',
+    /\/auth\/login\?returnUrl=/,
+  );
 });
 
 for (const { failure, status } of [

@@ -10,12 +10,13 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { SessionBanner } from '../../shared/components/session-banner/session-banner';
 import { Toast } from '../../shared/components/toast/toast';
 import { PlayerMenu } from '../player-menu/player-menu';
 
 // The expired session link stays here until its banner (lot 3)
 @Component({
-  imports: [PlayerMenu, RouterLink, RouterOutlet, Toast, TranslocoPipe],
+  imports: [PlayerMenu, RouterLink, RouterOutlet, SessionBanner, Toast, TranslocoPipe],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',

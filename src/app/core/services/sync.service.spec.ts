@@ -430,6 +430,16 @@ describe('SyncService', () => {
       await answerDownload();
     });
 
+    it('checks first an expired session, which may have been renewed elsewhere', async () => {
+      await idle();
+      sessionExpired.set(true);
+
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      expect(checkSession).toHaveBeenCalled();
+      http.expectNone(GAMES);
+    });
+
     it('checks first a session never confirmed (offline start)', () => {
       create();
 

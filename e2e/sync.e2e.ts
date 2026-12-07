@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 
-import { SERVER_TIME } from './fake-api';
+import { player, SERVER_TIME } from './fake-api';
 import { expect, storedKeys, storedSession, test } from './fixtures';
 
 const SYNC_ICON = 'Données en attente de synchronisation';
@@ -115,4 +115,50 @@ test('S21 the next sync asks only for what changed since the last one', async ({
       api.requests.filter(({ path }) => path === '/motdit/sync').map(({ query }) => query),
     )
     .toEqual([undefined, `?since=${SERVER_TIME}`]);
+});
+
+test('S22 an expired session: the game goes on, the queue waits, then leaves once renewed (CA-80)', async ({
+  page,
+  api,
+}) => {
+  await startGame(page);
+  // Signed out elsewhere: the access token and the refresh are refused
+  api.user = null;
+  api.accessExpired = true;
+
+  await abandonGame(page);
+  await expect(page.getByRole('dialog', { name: 'Perdu' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const banner = page.locator('app-session-banner');
+  await expect(banner).toContainText('Votre session a expiré.');
+  await expect(page.getByRole('img', { name: SYNC_ICON })).toBeVisible();
+  expect(await stored(page, 'motdit:user:u1:queue')).toHaveLength(1);
+
+  // Signed in again in another tab or app, then back on the game
+  api.user = player();
+  api.accessExpired = false;
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+  await expect(page.getByRole('img', { name: SYNC_ICON })).toHaveCount(0);
+  await expect(banner).toBeEmpty();
+  expect(await stored(page, 'motdit:user:u1:queue')).toEqual([]);
+});
+
+test('S23 signed out from another linked-me app: the banner, the data kept (CA-133)', async ({
+  page,
+  api,
+}) => {
+  await page.goto('/');
+  await expect.poll(() => storedKeys(page)).toContain('motdit:user:u1:games');
+
+  api.user = null;
+  await page.reload();
+
+  await expect(page.locator('app-session-banner')).toContainText('Votre session a expiré.');
+  expect(await storedSession(page)).toMatchObject({ profile: 'user:u1' });
+  expect(await storedKeys(page)).toContain('motdit:user:u1:games');
 });
