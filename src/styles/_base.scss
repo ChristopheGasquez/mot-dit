@@ -1,5 +1,8 @@
 html {
   color-scheme: dark;
+  // Quick taps are never taken for a double-tap zoom, which dropped letters typed fast on the
+  // virtual keyboard; pinch zoom stays
+  touch-action: manipulation;
 }
 
 body {
@@ -8,4 +11,13 @@ body {
   background-color: var(--mdt-color-bg-overlay);
   color: var(--mdt-color-ink);
   font: var(--mdt-font-body);
+}
+
+// A long press on a control or a tile selects nothing (no text selection, no iOS callout)
+button,
+a,
+app-grid * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
