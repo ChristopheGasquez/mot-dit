@@ -128,6 +128,11 @@
   width: 100%;
   box-sizing: border-box;
 
+  // Sign-out then reset, stacked
+  & + & {
+    margin-top: var(--mdt-space-3);
+  }
+
   &:disabled {
     box-shadow: none;
     opacity: 0.5;
