@@ -4,10 +4,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom, fromEvent, merge } from 'rxjs';
 
 import { MOTDIT } from '../models/motdit.constants';
-import { PostGamesResponse, Profile, QueueItem } from '../models/motdit.model';
+import {
+  CachedStats,
+  PostGamesResponse,
+  Profile,
+  QueueItem,
+  StatsResponse,
+  SyncResponse,
+} from '../models/motdit.model';
+import { applySync } from '../motdit/apply-sync';
 import { AppConfigService } from './app-config.service';
 import { AuthService } from './auth.service';
 import { ConnectivityService } from './connectivity.service';
+import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
 
 type CycleReset = Extract<QueueItem, { kind: 'cycleReset' }>;
@@ -15,7 +24,10 @@ type CycleReset = Extract<QueueItem, { kind: 'cycleReset' }>;
 // Architecture: 5 s, 30 s, 2 min, then 5 min at most
 const RETRY_DELAYS_MS = [5_000, 30_000, 120_000, 300_000];
 
-/** Sends the queue of the signed-in player: games and list resets, in order (CA-77, CA-78). */
+/**
+ * Sends the queue of the signed-in player (games and list resets, in order), then downloads what
+ * changed on the account and its stats (CA-77, CA-78, CA-83).
+ */
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   readonly #http = inject(HttpClient);
@@ -23,6 +35,7 @@ export class SyncService {
   readonly #storage = inject(StorageService);
   readonly #auth = inject(AuthService);
   readonly #online = inject(ConnectivityService).online;
+  readonly #settings = inject(SettingsService);
 
   readonly #pending = signal(0);
   /** Games and resets not sent yet: the discreet icon. */
@@ -102,6 +115,9 @@ export class SyncService {
         }
         await (next.kind === 'game' ? this.#sendGames(profile) : this.#sendReset(profile, next));
       }
+      if (this.#auth.session().profile === profile) {
+        await this.#download(profile);
+      }
       this.#failures = 0;
     } catch (error) {
       this.#retryLater(error);
@@ -145,6 +161,46 @@ export class SyncService {
         item.wordLength === wordLength &&
         item.resetAt === resetAt,
     );
+  }
+
+  async #download(profile: Profile): Promise<void> {
+    const { lastServerTime } = this.#auth.session();
+    const sync = await firstValueFrom(
+      this.#http.get<SyncResponse>(`${this.#config.apiUrl}/motdit/sync`, {
+        params: lastServerTime ? { since: lastServerTime } : {},
+      }),
+    );
+    if (this.#auth.session().profile !== profile) {
+      return;
+    }
+    // Read after the answer: a game finished meanwhile is in games, or in the queue for a full sync
+    const data = applySync(
+      { games: this.#storage.games(profile), played: this.#storage.played(profile) },
+      sync,
+      this.#storage.queue(profile),
+    );
+    this.#storage.saveGames(profile, data.games);
+    this.#storage.savePlayed(profile, data.played);
+    this.#auth.saveServerTime(sync.serverTime);
+    await this.#loadStats(profile, sync.full);
+  }
+
+  // Everything, and the combination chosen at home (data model)
+  async #loadStats(profile: Profile, full: boolean): Promise<void> {
+    const { wordLang, wordLength } = this.#settings.prefs();
+    const filters: Record<string, Record<string, string | number>> = {
+      'all-all': {},
+      [`${wordLang}-${wordLength}`]: { lang: wordLang, wordLength },
+    };
+    const stats: CachedStats = full ? {} : this.#storage.stats(profile);
+    for (const [key, params] of Object.entries(filters)) {
+      stats[key] = await firstValueFrom(
+        this.#http.get<StatsResponse>(`${this.#config.apiUrl}/motdit/stats`, { params }),
+      );
+    }
+    if (this.#auth.session().profile === profile) {
+      this.#storage.saveStats(profile, stats);
+    }
   }
 
   #remove(profile: Profile, done: (item: QueueItem) => boolean): void {

@@ -3,19 +3,51 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { FinishedGame, QueueItem, Session } from '../models/motdit.model';
+import {
+  FinishedGame,
+  QueueItem,
+  Session,
+  StatsResponse,
+  SyncResponse,
+} from '../models/motdit.model';
 import { AppConfigService } from './app-config.service';
 import { AuthService } from './auth.service';
 import { ConnectivityService } from './connectivity.service';
+import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
 import { SyncService } from './sync.service';
 
 const API = 'https://api.test';
 const GAMES = `${API}/motdit/games`;
+const SYNC = `${API}/motdit/sync`;
+const STATS = `${API}/motdit/stats`;
 const USER = 'user:u1';
+const NOTHING_NEW: SyncResponse = {
+  serverTime: '2026-12-06T10:00:00.000Z',
+  full: false,
+  games: [],
+  cycles: [],
+};
 
 function game(id: string): QueueItem {
   return { kind: 'game', game: { id } as FinishedGame };
+}
+
+function finished(id: string, word: string, score = 100): FinishedGame {
+  return {
+    id,
+    lang: 'fr',
+    wordLength: 6,
+    word,
+    result: 'won',
+    guesses: [word],
+    firstLetterGiven: true,
+    durationSeconds: 30,
+    score,
+    scoreVersion: 1,
+    fromGuest: false,
+    playedAt: `2026-12-0${id}T10:00:00.000Z`,
+  };
 }
 
 const RESET: QueueItem = {
@@ -32,6 +64,9 @@ describe('SyncService', () => {
   const sessionExpired = signal(false);
   const online = signal(true);
   const checkSession = vi.fn();
+  const saveServerTime = vi.fn((lastServerTime: string) =>
+    session.update((current) => ({ ...current, lastServerTime })),
+  );
   let storage: StorageService;
   let http: HttpTestingController;
 
@@ -44,6 +79,7 @@ describe('SyncService', () => {
     sessionExpired.set(false);
     online.set(true);
     checkSession.mockReset();
+    saveServerTime.mockClear();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -51,7 +87,7 @@ describe('SyncService', () => {
         { provide: AppConfigService, useValue: { apiUrl: API } },
         {
           provide: AuthService,
-          useValue: { session, signedIn, verified, sessionExpired, checkSession },
+          useValue: { session, signedIn, verified, sessionExpired, checkSession, saveServerTime },
         },
         { provide: ConnectivityService, useValue: { online } },
       ],
@@ -66,7 +102,7 @@ describe('SyncService', () => {
     localStorage.clear();
   });
 
-  /** The service, its startup effects run (and a first send of the queue answered by the test). */
+  /** The service, its startup effects run (a first run, if any, is answered by the test). */
   function create(queue: QueueItem[] = []): SyncService {
     storage.saveQueue(USER, queue);
     const service = TestBed.inject(SyncService);
@@ -74,10 +110,11 @@ describe('SyncService', () => {
     return service;
   }
 
-  /** Lets a send that found nothing to do end. */
-  async function idle(queue: QueueItem[] = []): Promise<SyncService> {
-    const service = create(queue);
-    await settle();
+  /** A confirmed account whose first run, with an empty queue, has ended. */
+  async function idle(): Promise<SyncService> {
+    verified.set(true);
+    const service = create();
+    await answerDownload();
     return service;
   }
 
@@ -95,6 +132,26 @@ describe('SyncService', () => {
     return request.request;
   }
 
+  function stats(filter: string): StatsResponse {
+    return { computedAt: filter } as StatsResponse;
+  }
+
+  /** Answers the sync, then the stats of everything and of the combination chosen at home. */
+  async function answerDownload(sync = NOTHING_NEW) {
+    await settle();
+    const syncRequest = http.expectOne((request) => request.url === SYNC);
+    syncRequest.flush(sync);
+    await settle();
+    const statsRequests = [];
+    for (let filter = 0; filter < 2; filter++) {
+      const request = http.expectOne((r) => r.url === STATS);
+      request.flush(stats(request.request.params.toString() || 'all'));
+      statsRequests.push(request.request);
+      await settle();
+    }
+    return { sync: syncRequest.request, stats: statsRequests };
+  }
+
   it('counts what waits in the queue of the device profile (CA-77)', () => {
     const service = create([game('1'), RESET]);
     expect(service.pending()).toBe(2);
@@ -110,6 +167,7 @@ describe('SyncService', () => {
     await settle();
 
     http.expectNone(GAMES);
+    http.expectNone((request) => request.url === SYNC);
   });
 
   it('sends the queue once the account is confirmed: games, then resets, all leaving it (CA-78, CA-89)', async () => {
@@ -125,7 +183,7 @@ describe('SyncService', () => {
     expect(reset.request.method).toBe('PUT');
     expect(reset.request.body).toEqual({ resetAt: '2026-12-06T10:00:00.000Z' });
     reset.flush({});
-    await settle();
+    await answerDownload();
 
     expect(storage.queue(USER)).toEqual([]);
     expect(service.pending()).toBe(0);
@@ -139,14 +197,14 @@ describe('SyncService', () => {
     const first = http.expectOne(GAMES);
     expect(first.request.body.games).toHaveLength(200);
     first.flush({
-      accepted: first.request.body.games.map((g: FinishedGame) => g.id),
+      accepted: first.request.body.games.map(({ id }: FinishedGame) => id),
       duplicates: [],
       rejected: [],
     });
     await settle();
 
     expect(answerGames(['200']).body.games).toEqual([{ id: '200' }]);
-    await settle();
+    await answerDownload();
   });
 
   it('drops a reset the API will never accept', async () => {
@@ -160,13 +218,12 @@ describe('SyncService', () => {
         { code: 'motdit.cycle.reset_at_in_future' },
         { status: 400, statusText: 'Bad Request' },
       );
-    await settle();
+    await answerDownload();
 
     expect(storage.queue(USER)).toEqual([]);
   });
 
   it('sends at once a game finished online, nothing for a guest', async () => {
-    verified.set(true);
     const service = await idle();
 
     service.enqueue('guest', game('g'));
@@ -175,7 +232,7 @@ describe('SyncService', () => {
     service.enqueue(USER, game('1'));
     expect(service.pending()).toBe(1);
     answerGames(['1']);
-    await settle();
+    await answerDownload();
 
     expect(service.pending()).toBe(0);
   });
@@ -196,7 +253,6 @@ describe('SyncService', () => {
   });
 
   it('runs one send at a time, and once more for what came meanwhile', async () => {
-    verified.set(true);
     const service = await idle();
 
     service.enqueue(USER, game('1'));
@@ -204,14 +260,15 @@ describe('SyncService', () => {
     service.push();
     answerGames(['1']);
     await settle();
-
     expect(answerGames(['2']).body).toEqual({ games: [{ id: '2' }] });
-    await settle();
+    await answerDownload();
+
+    // The run asked for meanwhile: nothing left to send, a download only
+    await answerDownload();
     http.expectNone(GAMES);
   });
 
   it('tries again later after a failure, ever more slowly', async () => {
-    verified.set(true);
     const service = await idle();
     service.enqueue(USER, game('1'));
 
@@ -223,13 +280,12 @@ describe('SyncService', () => {
       await vi.advanceTimersByTimeAsync(1);
     }
     answerGames(['1']);
-    await settle();
+    await answerDownload();
 
     expect(service.pending()).toBe(0);
   });
 
   it('waits as long as the API asks after too many requests', async () => {
-    verified.set(true);
     (await idle()).enqueue(USER, game('1'));
 
     http
@@ -241,11 +297,10 @@ describe('SyncService', () => {
     await vi.advanceTimersByTimeAsync(1);
 
     answerGames(['1']);
-    await settle();
+    await answerDownload();
   });
 
   it('stops trying once the session has expired, and starts again at the next sign-in', async () => {
-    verified.set(true);
     (await idle()).enqueue(USER, game('1'));
 
     sessionExpired.set(true);
@@ -257,7 +312,7 @@ describe('SyncService', () => {
     sessionExpired.set(false);
     TestBed.tick();
     answerGames(['1']);
-    await settle();
+    await answerDownload();
   });
 
   it('never writes the queue of an account that left meanwhile', async () => {
@@ -270,11 +325,100 @@ describe('SyncService', () => {
 
     expect(storage.queue(USER)).toEqual([game('1')]);
     expect(storage.queue('user:u2')).toEqual([]);
+    http.expectNone((request) => request.url === SYNC);
+  });
+
+  describe('download (CA-83)', () => {
+    it('asks for everything the first time, then for what changed since', async () => {
+      verified.set(true);
+      create();
+
+      const first = await answerDownload();
+      expect(first.sync.params.has('since')).toBe(false);
+      expect(saveServerTime).toHaveBeenCalledWith('2026-12-06T10:00:00.000Z');
+
+      TestBed.inject(SyncService).push();
+      const next = await answerDownload();
+      expect(next.sync.params.get('since')).toBe('2026-12-06T10:00:00.000Z');
+    });
+
+    it('applies the games and played words received, server copy first (CA-49)', async () => {
+      storage.addGame(USER, finished('1', 'JARDIN', 900));
+      verified.set(true);
+      create();
+
+      await answerDownload({
+        ...NOTHING_NEW,
+        games: [finished('1', 'JARDIN', 978), finished('2', 'PLANTE')],
+      });
+
+      expect(storage.games(USER).map(({ id, score }) => [id, score])).toEqual([
+        ['1', 978],
+        ['2', 100],
+      ]);
+      expect(storage.played(USER)['fr-6']?.words).toEqual(['JARDIN', 'PLANTE']);
+    });
+
+    it('keeps the stats of everything and of the combination chosen at home', async () => {
+      const { wordLang, wordLength } = TestBed.inject(SettingsService).prefs();
+      verified.set(true);
+      create();
+
+      const { stats: requests } = await answerDownload();
+
+      expect(requests.map((request) => request.params.toString())).toEqual([
+        '',
+        `lang=${wordLang}&wordLength=${wordLength}`,
+      ]);
+      expect(Object.keys(storage.stats(USER))).toEqual(['all-all', `${wordLang}-${wordLength}`]);
+    });
+
+    it('forgets the other stats after a full sync only', async () => {
+      storage.saveStats(USER, { 'fr-5': stats('old') });
+      verified.set(true);
+      create();
+      await answerDownload();
+      expect(storage.stats(USER)['fr-5']).toEqual(stats('old'));
+
+      TestBed.inject(SyncService).push();
+      await answerDownload({ ...NOTHING_NEW, full: true });
+
+      expect(storage.stats(USER)['fr-5']).toBeUndefined();
+    });
+
+    it('writes nothing for an account that left meanwhile', async () => {
+      verified.set(true);
+      create();
+      await settle();
+
+      session.set({ profile: 'user:u2', name: 'Bob' });
+      http
+        .expectOne((request) => request.url === SYNC)
+        .flush({ ...NOTHING_NEW, games: [finished('1', 'JARDIN')] });
+      await settle();
+
+      expect(storage.games(USER)).toEqual([]);
+      expect(saveServerTime).not.toHaveBeenCalled();
+      http.expectNone((request) => request.url === STATS);
+    });
+
+    it('tries again later when the download fails', async () => {
+      verified.set(true);
+      create();
+      await settle();
+
+      http
+        .expectOne((request) => request.url === SYNC)
+        .flush({}, { status: 503, statusText: 'Unavailable' });
+      await settle();
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      await answerDownload();
+    });
   });
 
   describe('back online or on the game', () => {
     it('sends the queue of a confirmed account', async () => {
-      verified.set(true);
       const service = await idle();
       online.set(false);
       service.enqueue(USER, game('1'));
@@ -283,7 +427,7 @@ describe('SyncService', () => {
       window.dispatchEvent(new Event('online'));
 
       answerGames(['1']);
-      await settle();
+      await answerDownload();
     });
 
     it('checks first a session never confirmed (offline start)', () => {

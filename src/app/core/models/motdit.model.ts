@@ -59,6 +59,41 @@ export type QueueItem =
   | { kind: 'game'; game: FinishedGame }
   | { kind: 'cycleReset'; lang: Lang; wordLength: WordLength; resetAt: string };
 
+/** A reset of the word list of a combination. */
+export interface Cycle {
+  lang: Lang;
+  wordLength: WordLength;
+  resetAt: string;
+}
+
+/** Answer of GET /motdit/sync: everything (full) or what arrived since `since`. */
+export interface SyncResponse {
+  serverTime: string;
+  full: boolean;
+  games: FinishedGame[];
+  cycles: Cycle[];
+  played?: { lang: Lang; wordLength: WordLength; words: string[] }[];
+}
+
+/** Answer of GET /motdit/stats for one filter. */
+export interface StatsResponse {
+  filter: { lang?: Lang; wordLength?: WordLength };
+  played: number;
+  won: number;
+  winRate: number;
+  currentStreak: number;
+  bestStreak: number;
+  distribution: { tries: number[]; lost: number; abandoned: number };
+  averageTimeSeconds: number | null;
+  bestTimeSeconds: number | null;
+  totalScore: number;
+  bestScore: number | null;
+  computedAt: string;
+}
+
+/** Last stats received, by filter: 'all-all', 'fr-8'… */
+export type CachedStats = Record<string, StatsResponse>;
+
 /** Answer of POST /motdit/games: every game sent is in one of the lists. */
 export interface PostGamesResponse {
   accepted: string[];

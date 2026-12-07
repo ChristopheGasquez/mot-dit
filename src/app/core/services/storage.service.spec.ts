@@ -117,6 +117,35 @@ describe('StorageService', () => {
     });
   });
 
+  it('replaces the games, the 200 most recent kept by date of play', () => {
+    const games = Array.from(
+      { length: 201 },
+      (_, i) =>
+        ({
+          id: `${i}`,
+          playedAt: `2026-12-01T10:00:${String(i % 60).padStart(2, '0')}.${String(i).padStart(3, '0')}Z`,
+        }) as never,
+    ).reverse();
+
+    storage.saveGames('user:1', games);
+
+    const kept = storage.games('user:1');
+    expect(kept).toHaveLength(200);
+    expect(kept.map(({ playedAt }) => playedAt)).toEqual(
+      [...kept.map(({ playedAt }) => playedAt)].sort(),
+    );
+  });
+
+  it('reads the stats it saved, per profile', () => {
+    const stats = { 'all-all': { played: 3 } } as never;
+    expect(storage.stats('user:1')).toEqual({});
+
+    storage.saveStats('user:1', stats);
+
+    expect(storage.stats('user:1')).toEqual(stats);
+    expect(storage.stats('user:2')).toEqual({});
+  });
+
   it('reads the queue it saved, per profile', () => {
     const reset = { kind: 'cycleReset', lang: 'fr', wordLength: 6, resetAt: 'x' } as const;
     expect(storage.queue('user:1')).toEqual([]);

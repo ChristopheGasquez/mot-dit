@@ -204,6 +204,16 @@ describe('AuthService', () => {
     });
   });
 
+  it('keeps the serverTime of the last sync in the session', () => {
+    create({ profile: 'user:A', name: 'Ada' });
+
+    auth.saveServerTime('2026-12-06T10:00:00.000Z');
+
+    const expected = { profile: 'user:A', name: 'Ada', lastServerTime: '2026-12-06T10:00:00.000Z' };
+    expect(auth.session()).toEqual(expected);
+    expect(storedSession()).toEqual(expected);
+  });
+
   it('builds the admin sign-in URL back to the current page', () => {
     create();
 

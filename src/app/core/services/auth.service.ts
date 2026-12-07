@@ -68,6 +68,11 @@ export class AuthService {
     this.accessDenied.set(true);
   }
 
+  /** serverTime of the last sync, sent back as `since` the next time. */
+  saveServerTime(lastServerTime: string): void {
+    this.#setSession({ ...this.session(), lastServerTime });
+  }
+
   refreshSession(): Observable<void> {
     if (this.#refresh$) {
       return this.#refresh$;
