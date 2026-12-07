@@ -4,6 +4,9 @@
   {{ data.key + titleKey | transloco: data.params }}
 </h2>
 <p class="confirm__text">{{ data.key + '.text' | transloco: data.params }}</p>
+@if (data.note; as note) {
+  <p class="confirm__note">{{ note.key | transloco: note.params }}</p>
+}
 <div class="confirm__actions">
   <button
     type="button"

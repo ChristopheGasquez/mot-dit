@@ -11,9 +11,13 @@ export class ConfirmService {
   #open?: DialogRef<boolean>;
 
   /** True only when the player confirms; Escape, backdrop and cancel answer false. */
-  ask(key: string, params?: ConfirmData['params']): Observable<boolean> {
+  ask(
+    key: string,
+    params?: ConfirmData['params'],
+    note?: ConfirmData['note'],
+  ): Observable<boolean> {
     this.#open = this.#dialog.open<boolean>(ConfirmDialog, {
-      data: { key, params },
+      data: { key, params, note },
       ariaLabelledBy: 'confirm-dialog-title',
       backdropClass: 'dialog-backdrop',
       // The safe answer has the focus: Enter never confirms by mistake
