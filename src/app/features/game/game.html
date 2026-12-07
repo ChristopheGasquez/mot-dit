@@ -36,27 +36,42 @@
       }}</span
     >
     <app-timer />
-    <!-- Provisional: the player menu brings Abandon (MD-203) -->
     <button
       type="button"
-      class="game__abandon"
-      [attr.aria-label]="'playerMenu.abandon' | transloco"
-      [disabled]="service.status() !== 'playing'"
-      (click)="abandon()">
+      class="game__sound"
+      [attr.aria-label]="(sound() ? 'header.a11y.soundOff' : 'header.a11y.soundOn') | transloco"
+      (click)="toggleSound()">
       <svg
         viewBox="0 0 24 24"
-        width="22"
-        height="22"
+        width="24"
+        height="24"
         aria-hidden="true">
         <path
-          d="M5 21V4M5 4h11l-2 4 2 4H5"
+          d="M4 9h4l5-4v14l-5-4H4z"
           fill="none"
           stroke="currentColor"
           stroke-width="2"
-          stroke-linecap="round"
           stroke-linejoin="round" />
+        @if (sound()) {
+          <path
+            d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round" />
+        } @else {
+          <path
+            d="M17 9l5 6M22 9l-5 6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round" />
+        }
       </svg>
     </button>
+    <app-player-menu
+      [inGame]="true"
+      (abandon)="abandon()" />
   </header>
   <main class="game__board">
     <app-grid

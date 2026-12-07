@@ -1,3 +1,4 @@
+// Design 01: the choices in the middle, the main action at the bottom
 .home {
   display: flex;
   flex-direction: column;
@@ -12,29 +13,97 @@
   text-align: center;
 }
 
+.home__bar {
+  display: flex;
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: var(--mdt-space-2);
+  margin: calc(-1 * var(--mdt-space-4)) calc(-1 * var(--mdt-space-3)) 0;
+}
+
+.home__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--mdt-color-ink);
+}
+
 .home__logo {
   width: 120px;
   height: 120px;
 }
 
-.home__button {
+.home__tagline {
+  margin: 0;
+  color: var(--mdt-color-ink-soft);
+}
+
+// Sign-in, or sign-in again once the session expired (banner: lot 3)
+.home__account {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
+  min-height: 48px;
   padding: 0 var(--mdt-space-5);
-  border: none;
+  border: 1px solid var(--mdt-color-accent);
   border-radius: var(--mdt-radius-button);
-  background-color: var(--mdt-color-accent);
-  box-shadow: var(--mdt-shadow-glow-accent);
-  color: var(--mdt-color-on-accent);
+  background: none;
+  color: var(--mdt-color-accent-text);
   font: var(--mdt-font-button);
   text-decoration: none;
   cursor: pointer;
 
   &:disabled {
-    box-shadow: none;
     opacity: 0.5;
     cursor: default;
   }
+}
+
+.home__choice {
+  align-self: stretch;
+  text-align: left;
+}
+
+.home__label {
+  margin: 0 0 var(--mdt-space-3);
+  color: var(--mdt-color-muted);
+  font: var(--mdt-font-label);
+  letter-spacing: var(--mdt-letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.home__options {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--mdt-space-2);
+}
+
+.home__option {
+  min-height: 56px;
+  border: 1px solid var(--mdt-color-line-strong);
+  border-radius: var(--mdt-radius-control);
+  background-color: var(--mdt-color-surface-strong);
+  color: var(--mdt-color-ink);
+  font: var(--mdt-font-button);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: transparent;
+    background-color: var(--mdt-color-accent);
+    color: var(--mdt-color-on-accent);
+  }
+}
+
+// Zero-height anchor: the message floats just above Play
+.home__toast {
+  position: relative;
+  align-self: stretch;
+  margin-top: auto;
+}
+
+.home__play {
+  align-self: stretch;
 }

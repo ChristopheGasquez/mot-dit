@@ -180,8 +180,10 @@ test('G8 abandon: kept after second thoughts, then lost (CA-32, CA-33)', async (
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
   await expect(page.locator('[data-reveal]')).toHaveCount(0);
-  const abandon = page.getByRole('button', { name: 'Abandonner la partie' });
+  const menu = page.getByRole('button', { name: 'Menu du joueur' });
+  const abandon = page.getByRole('menuitem', { name: 'Abandonner la partie' });
 
+  await menu.click();
   await abandon.click();
   const confirm = page.getByRole('dialog', { name: 'Abandonner la partie ?' });
   await confirm.getByRole('button', { name: 'Continuer la partie' }).click();
@@ -189,6 +191,7 @@ test('G8 abandon: kept after second thoughts, then lost (CA-32, CA-33)', async (
   await page.keyboard.type('a');
   await expect(row(page, 1).nth(1)).toHaveText('A');
 
+  await menu.click();
   await abandon.click();
   await confirm.getByRole('button', { name: 'Abandonner', exact: true }).click();
 
@@ -278,6 +281,236 @@ test('G12 a wide screen: the game stands in a centered 520 px column (CA-122)', 
   const column = await page.locator('app-game').boundingBox();
   expect(column?.width).toBe(520);
   expect(column?.x).toBe((1280 - 520) / 2);
+});
+
+test('G13 the language and length chosen are played, and remembered (CA-55, CA-56)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: '8 lettres' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('button', { name: '5 lettres' }).click();
+  await page.getByRole('button', { name: 'Jouer' }).click();
+
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(page.locator('.game__tag')).toHaveText('EN · 5');
+  await expect(row(page, 0)).toHaveCount(5);
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Perdu' }).getByRole('link', { name: 'Accueil' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: '5 lettres' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('G14 changing the length during a game asks first (CA-35, CA-37)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click();
+  await expect(page.getByRole('button', { name: 'Reprendre' })).toBeVisible();
+
+  const six = page.getByRole('button', { name: '6 lettres' });
+  const confirm = page.getByRole('dialog', { name: 'Changer de réglages ?' });
+  await six.click();
+  await confirm.getByRole('button', { name: 'Continuer la partie' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(six).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Reprendre' })).toBeVisible();
+
+  await six.click();
+  await confirm.getByRole('button', { name: 'Abandonner et changer' }).click();
+  await expect(six).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+});
+
+test('G16 the player menu of a guest in a game (CA-95) @mobile', async ({ page, api }) => {
+  api.user = null;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'Règles',
+    'Paramètres',
+    'Abandonner la partie',
+    'Se connecter',
+  ]);
+
+  await page.getByRole('menuitem', { name: 'Règles' }).click();
+  const rules = page.getByRole('dialog', { name: 'Comment jouer' });
+  await expect(rules).toBeVisible();
+  await expect(page).toHaveURL(/\/game\/rules$/);
+  await page.keyboard.press('Escape');
+  await expect(rules).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
+});
+
+test('G17 back and Escape close a window without leaving the screen (CA-93)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  const menu = page.getByRole('button', { name: 'Menu du joueur' });
+  const abandon = page.getByRole('dialog', { name: 'Abandonner la partie ?' });
+
+  // A confirmation, out of the URL
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await expect(abandon).toBeVisible();
+  await page.goBack();
+  await expect(abandon).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.keyboard.type('outarde');
+  await expect(row(page, 0).last()).toHaveText('E');
+
+  // The end window
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await abandon.getByRole('button', { name: 'Abandonner', exact: true }).click();
+  const end = page.getByRole('dialog', { name: 'Perdu' });
+  await expect(end).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(end).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
+
+  // Back home, then a confirmation of the home page
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click();
+  await page.getByRole('button', { name: '6 lettres' }).click();
+  const change = page.getByRole('dialog', { name: 'Changer de réglages ?' });
+  await expect(change).toBeVisible();
+  await page.goBack();
+  await expect(change).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: 'Reprendre' })).toBeVisible();
+
+  // The history is as it was: back leaves the home page for the game
+  await page.goBack();
+  await expect(page).toHaveURL(/\/game$/);
+});
+
+test('G18 back closes the end window, on the game screen (CA-93)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
+  const end = page.getByRole('dialog', { name: 'Perdu' });
+  await expect(end).toBeVisible();
+
+  await page.goBack();
+
+  await expect(end).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
+});
+
+test('G19 settings: language, keyboard and first letter (CA-100, CA-106) @mobile', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Paramètres' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await page.reload();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await expect(settings).toBeVisible();
+  await settings.getByRole('button', { name: 'Français' }).click();
+
+  const fr = page.getByRole('dialog', { name: 'Paramètres' });
+  await fr.getByRole('button', { name: 'QWERTY' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(page.getByRole('group', { name: 'Clavier QWERTY' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Paramètres' }).click();
+  await fr.getByRole('switch', { name: 'Première lettre donnée' }).click();
+  await expect(fr.getByRole('switch', { name: 'Première lettre donnée' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(row(page, 0).first()).toHaveText('M');
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
+  await page.getByRole('button', { name: 'Rejouer' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(row(page, 0).first()).toHaveText('');
+});
+
+test('G20 the header sound icon is the Sounds setting, kept (CA-101) @mobile', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.getByRole('button', { name: 'Couper le son' }).click();
+  await expect(page.getByRole('button', { name: 'Activer le son' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Activer le son' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Paramètres' }).click();
+  await expect(page.getByRole('switch', { name: 'Sons' })).toHaveAttribute('aria-checked', 'false');
+});
+
+test('G21 no Vibrations setting on a device that cannot vibrate (CA-104)', async ({ page }) => {
+  await page.addInitScript(() => delete (Navigator.prototype as Partial<Navigator>).vibrate);
+  await page.goto('/settings');
+
+  await expect(page.getByRole('switch', { name: 'Sons' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Vibrations' })).toHaveCount(0);
+});
+
+test('G22 no sound before the first action, then all ready (CA-103)', async ({ page }) => {
+  const sounds: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/sounds/')) {
+      sounds.push(new URL(request.url()).pathname);
+    }
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(sounds).toEqual([]);
+
+  await page.getByRole('button', { name: 'Jouer' }).click();
+
+  await expect
+    .poll(() => [...sounds].sort())
+    .toEqual([
+      '/sounds/absent.wav',
+      '/sounds/correct.wav',
+      '/sounds/present.wav',
+      '/sounds/refused.wav',
+    ]);
 });
 
 test('G2 /game without a game goes back home', async ({ page }) => {

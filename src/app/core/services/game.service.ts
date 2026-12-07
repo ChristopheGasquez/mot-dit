@@ -20,6 +20,7 @@ import { score } from '../motdit/score';
 import { validateGuess } from '../motdit/validate-guess';
 import { AuthService } from './auth.service';
 import { Dictionary, DictionaryService } from './dictionary.service';
+import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
 
 /** Time between two tiles of a guess turning over; also the duration of the CSS animation. */
@@ -30,6 +31,7 @@ export const REVEAL_STEP_MS = 300;
 export class GameService {
   readonly #auth = inject(AuthService);
   readonly #dictionaries = inject(DictionaryService);
+  readonly #settings = inject(SettingsService);
   readonly #storage = inject(StorageService);
   #dictionary?: Dictionary;
   #reveal?: Subscription;
@@ -118,14 +120,17 @@ export class GameService {
     );
   }
 
-  /** A new game in the same language and length, at once on the game screen (CA-38). */
+  /**
+   * A new game in the same language and length, at once on the game screen (CA-38); the first
+   * letter follows the setting, changed for the next game (CA-100).
+   */
   replay(): Observable<void> {
     const game = this.#game();
     if (!game) {
       return EMPTY;
     }
     // The game screen stays: the clock starts here, not when it shows
-    return this.start(game.lang, game.wordLength, game.firstLetterGiven).pipe(
+    return this.start(game.lang, game.wordLength, this.#settings.prefs().firstLetterGiven).pipe(
       tap(() => this.resume()),
     );
   }
@@ -180,6 +185,13 @@ export class GameService {
     }
     this.pause();
     this.#finish({ ...game, elapsedMs: this.elapsedMs() }, 'abandoned');
+  }
+
+  /** A game without any guess is dropped: it does not count, its word stays free (CA-34). */
+  cancel(): void {
+    this.#since = null;
+    this.#game.set(null);
+    this.#storage.removeCurrent(this.#profile());
   }
 
   /** Displayed time: counted only while the game shows and goes on (CA-40, CA-41). */

@@ -117,6 +117,39 @@ describe('StorageService', () => {
     });
   });
 
+  it('knows whether the rules were seen on the device', () => {
+    expect(storage.onboarded()).toBe(false);
+
+    storage.saveOnboarded();
+
+    expect(storage.onboarded()).toBe(true);
+  });
+
+  describe('preferences', () => {
+    it('reads the preferences it saved', () => {
+      expect(storage.prefs()).toEqual({});
+
+      const prefs = {
+        uiLang: 'fr' as const,
+        wordLang: 'en' as const,
+        wordLength: 5 as const,
+        firstLetterGiven: true,
+        keyboard: 'auto' as const,
+        sound: true,
+        vibration: true,
+      };
+      storage.savePrefs(prefs);
+
+      expect(storage.prefs()).toEqual(prefs);
+    });
+
+    it('reads corrupted preferences as none', () => {
+      localStorage.setItem('motdit:prefs', '{not json');
+
+      expect(storage.prefs()).toEqual({});
+    });
+  });
+
   describe('game being played', () => {
     const GAME = {
       id: 'g1',

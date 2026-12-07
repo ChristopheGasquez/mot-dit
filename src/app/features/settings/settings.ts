@@ -1,0 +1,38 @@
+import { DialogRef } from '@angular/cdk/dialog';
+import { Component, inject } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+import { Lang, Prefs } from '../../core/models/motdit.model';
+import { AuthService } from '../../core/services/auth.service';
+import { ConnectivityService } from '../../core/services/connectivity.service';
+import { SettingsService } from '../../core/services/settings.service';
+
+/** Applied at once, except the first letter, for the next game (spec). */
+@Component({
+  imports: [TranslocoPipe],
+  selector: 'app-settings',
+  styleUrl: './settings.scss',
+  templateUrl: './settings.html',
+  host: { class: 'dialog dialog--sheet' },
+})
+export class Settings {
+  readonly #settings = inject(SettingsService);
+
+  protected readonly dialogRef = inject(DialogRef);
+  protected readonly auth = inject(AuthService);
+  protected readonly online = inject(ConnectivityService).online;
+  protected readonly prefs = this.#settings.prefs;
+  protected readonly keyboards: Prefs['keyboard'][] = ['auto', 'azerty', 'qwerty'];
+  protected readonly langs: Lang[] = ['fr', 'en'];
+  // iPhone cannot vibrate: the setting would do nothing (CA-104)
+  protected readonly canVibrate = 'vibrate' in navigator;
+  protected readonly keyboardLabels: Record<Prefs['keyboard'], string> = {
+    auto: 'settings.keyboardAuto',
+    azerty: 'settings.keyboardAzerty',
+    qwerty: 'settings.keyboardQwerty',
+  };
+
+  protected update(changes: Partial<Prefs>): void {
+    this.#settings.update(changes);
+  }
+}

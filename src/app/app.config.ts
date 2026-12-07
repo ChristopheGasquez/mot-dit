@@ -6,7 +6,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withRouterConfig } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco, TranslocoConfig } from '@jsverse/transloco';
 
@@ -15,6 +15,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AppConfigService } from './core/services/app-config.service';
 import { AuthService } from './core/services/auth.service';
 import { LanguageService } from './core/services/language.service';
+import { SoundService } from './core/services/sound.service';
 import { TranslocoHttpLoader } from './core/services/transloco-loader.service';
 
 export const i18nConfig: Partial<TranslocoConfig> = {
@@ -30,7 +31,8 @@ export const i18nConfig: Partial<TranslocoConfig> = {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    // A navigation cancelled by back (confirmGuard) puts the browser history back as it was
+    provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' })),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
@@ -42,6 +44,8 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(() => {
       inject(LanguageService);
+      // Listens from startup: the first action on the page unlocks the sounds (CA-103)
+      inject(SoundService);
     }),
     provideAppInitializer(() => {
       const auth = inject(AuthService);

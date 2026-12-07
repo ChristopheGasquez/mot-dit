@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
 
-import { CurrentGame, FinishedGame, Played, Profile, Session } from '../models/motdit.model';
+import { CurrentGame, FinishedGame, Played, Prefs, Profile, Session } from '../models/motdit.model';
 
 const SESSION_KEY = 'motdit:session';
+const PREFS_KEY = 'motdit:prefs';
+const ONBOARDED_KEY = 'motdit:onboarded';
 const GUEST: Session = { profile: 'guest' };
 // Most recent finished games kept on the device
 const GAMES_KEPT = 200;
@@ -15,6 +17,23 @@ export class StorageService {
 
   saveSession(session: Session): void {
     this.#write(SESSION_KEY, session);
+  }
+
+  prefs(): Partial<Prefs> {
+    return this.#read<Partial<Prefs>>(PREFS_KEY) ?? {};
+  }
+
+  savePrefs(prefs: Prefs): void {
+    this.#write(PREFS_KEY, prefs);
+  }
+
+  /** The rules were closed once on this device (CA-90). */
+  onboarded(): boolean {
+    return this.#read<boolean>(ONBOARDED_KEY) ?? false;
+  }
+
+  saveOnboarded(): void {
+    this.#write(ONBOARDED_KEY, true);
   }
 
   current(profile: Profile): CurrentGame | null {

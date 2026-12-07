@@ -1,15 +1,22 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
 
 import fr from '../../../../public/i18n/fr.json';
 import { CurrentGame, FinishedGame, GameStatus, LetterState } from '../../core/models/motdit.model';
+import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
+import { HapticsService } from '../../core/services/haptics.service';
+import { SettingsService } from '../../core/services/settings.service';
+import { SoundService } from '../../core/services/sound.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PlayerMenu } from '../player-menu/player-menu';
 import { Game } from './game';
 
 const GAME: CurrentGame = {
@@ -36,6 +43,8 @@ describe('Game', () => {
   const game = signal<CurrentGame | null>(GAME);
   const show = vi.fn();
   const ask = vi.fn();
+  const play = vi.fn();
+  const vibrate = vi.fn();
   const service = {
     game,
     evaluations: signal<LetterState[][]>([]),
@@ -56,8 +65,11 @@ describe('Game', () => {
   beforeEach(() => {
     // Not implemented by jsdom, called by the grid
     Element.prototype.scrollIntoView = vi.fn();
+    localStorage.clear();
     game.set(GAME);
     service.revealing.set(false);
+    service.revealed.set(0);
+    service.evaluations.set([]);
     service.finished.set(null);
     service.status.set('playing');
     vi.clearAllMocks();
@@ -75,6 +87,13 @@ describe('Game', () => {
         { provide: GameService, useValue: service },
         { provide: ToastService, useValue: { message: signal(null), show } },
         { provide: ConfirmService, useValue: { ask } },
+        { provide: SoundService, useValue: { play } },
+        { provide: HapticsService, useValue: { vibrate } },
+        {
+          provide: AuthService,
+          useValue: { session: signal({ profile: 'guest' }), signedIn: signal(false) },
+        },
+        { provide: ConnectivityService, useValue: { online: signal(true) } },
       ],
     });
   });
@@ -110,10 +129,68 @@ describe('Game', () => {
     expect(page.querySelector('.grid__tile')?.textContent?.trim()).toBe('J');
   });
 
-  it('lays out the keyboard by the word language', () => {
+  it('lays out the keyboard by the word language (CA-105)', () => {
     expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier AZERTY');
 
     game.set({ ...GAME, lang: 'en' });
+    expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
+  });
+
+  describe('sounds and vibrations', () => {
+    it('sounds each tile as it turns over, a short vibration for a found letter (CA-102)', () => {
+      const fixture = TestBed.createComponent(Game);
+      fixture.detectChanges();
+      game.set({ ...GAME, guesses: ['JAUNES'] });
+      service.evaluations.set([['correct', 'present', 'absent', 'absent', 'absent', 'absent']]);
+      service.revealing.set(true);
+
+      for (let tile = 1; tile <= 3; tile++) {
+        service.revealed.set(tile);
+        fixture.detectChanges();
+      }
+      service.revealing.set(false);
+      fixture.detectChanges();
+
+      expect(play.mock.calls).toEqual([['correct'], ['present'], ['absent']]);
+      expect(vibrate.mock.calls).toEqual([[30], [30]]);
+    });
+
+    it('plays nothing outside a reveal', () => {
+      service.revealed.set(6);
+      service.evaluations.set([['correct', 'correct', 'correct', 'correct', 'correct', 'correct']]);
+
+      render();
+
+      expect(play).not.toHaveBeenCalled();
+    });
+
+    it('sounds a refused guess, with a double vibration', () => {
+      service.submit.mockReturnValueOnce('unknownWord');
+      const page = render();
+
+      key(page, 'Entrée').click();
+
+      expect(play).toHaveBeenCalledWith('refused');
+      expect(vibrate).toHaveBeenCalledWith([30, 60, 30]);
+    });
+  });
+
+  it('turns the sound off from the header, as the setting (CA-101)', () => {
+    const fixture = TestBed.createComponent(Game);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.game__sound') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Couper le son');
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(SettingsService).prefs().sound).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Activer le son');
+  });
+
+  it('keeps the layout chosen in the settings (CA-106)', () => {
+    TestBed.inject(SettingsService).update({ keyboard: 'qwerty' });
+
     expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
   });
 
@@ -220,7 +297,7 @@ describe('Game', () => {
   });
 
   it('tells a refused guess and shakes the current row (CA-10 to CA-12)', () => {
-    service.submit.mockReturnValue('unknownWord');
+    service.submit.mockReturnValueOnce('unknownWord');
     const fixture = TestBed.createComponent(Game);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
@@ -315,16 +392,17 @@ describe('Game', () => {
   });
 
   describe('abandon', () => {
-    function abandonButton(page: HTMLElement): HTMLButtonElement {
-      return page.querySelector('.game__abandon') as HTMLButtonElement;
+    // From the player menu, tested on its own
+    function abandonFromMenu(): void {
+      const fixture = TestBed.createComponent(Game);
+      fixture.detectChanges();
+      fixture.debugElement.query(By.directive(PlayerMenu)).componentInstance.abandon.emit();
     }
 
     it('abandons once confirmed (CA-32)', () => {
       ask.mockReturnValue(of(true));
-      const page = render();
 
-      expect(abandonButton(page).getAttribute('aria-label')).toBe('Abandonner la partie');
-      abandonButton(page).click();
+      abandonFromMenu();
 
       expect(ask).toHaveBeenCalledWith('confirm.abandon');
       expect(service.abandon).toHaveBeenCalled();
@@ -332,17 +410,10 @@ describe('Game', () => {
 
     it('goes on with the game when the player keeps it (CA-33)', () => {
       ask.mockReturnValue(of(false));
-      const page = render();
 
-      abandonButton(page).click();
+      abandonFromMenu();
 
       expect(service.abandon).not.toHaveBeenCalled();
-    });
-
-    it('cannot be abandoned once over', () => {
-      service.status.set('won');
-
-      expect(abandonButton(render()).disabled).toBe(true);
     });
   });
 });

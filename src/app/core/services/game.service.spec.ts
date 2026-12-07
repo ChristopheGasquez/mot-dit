@@ -6,6 +6,7 @@ import { CurrentGame, Session } from '../models/motdit.model';
 import { AuthService } from './auth.service';
 import { Dictionary, DictionaryService } from './dictionary.service';
 import { GameService, REVEAL_STEP_MS } from './game.service';
+import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
 
 // A single solution makes the draw deterministic
@@ -412,6 +413,17 @@ describe('GameService', () => {
       expect(service.elapsedMs()).toBe(5000);
     });
 
+    it('replays with the first letter setting of the moment (CA-100)', () => {
+      service.start('fr', 6, true).subscribe();
+      TestBed.inject(SettingsService).update({ firstLetterGiven: false });
+      expect(service.game()?.input).toBe('J');
+      play('ARDIN');
+
+      service.replay().subscribe();
+
+      expect(service.game()).toMatchObject({ firstLetterGiven: false, input: '' });
+    });
+
     it('replays nothing without a game', () => {
       const done = vi.fn();
 
@@ -494,6 +506,19 @@ describe('GameService', () => {
       play('ARDIN');
 
       expect(saved()).toBeNull();
+    });
+
+    it('is dropped without a trace when cancelled (CA-34)', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+
+      service.cancel();
+
+      expect(service.game()).toBeNull();
+      expect(service.status()).toBeNull();
+      expect(saved()).toBeNull();
+      expect(TestBed.inject(StorageService).games('guest')).toEqual([]);
+      expect(TestBed.inject(StorageService).played('guest')).toEqual({});
     });
 
     it('is removed once the game is abandoned', () => {

@@ -1,0 +1,122 @@
+// Design 02: example row in the colors of the grid, legend squares in the same colors
+.rules__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rules__title {
+  margin: 0;
+  font: var(--mdt-font-window-title);
+}
+
+.rules__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--mdt-color-ink);
+  cursor: pointer;
+}
+
+.rules__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mdt-space-2);
+  margin: 0;
+  padding-left: var(--mdt-space-5);
+}
+
+.rules__label {
+  margin: 0 0 var(--mdt-space-2);
+  color: var(--mdt-color-muted);
+  font: var(--mdt-font-label);
+  letter-spacing: var(--mdt-letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.rules__example {
+  display: flex;
+  gap: var(--mdt-space-2);
+  margin: 0 0 var(--mdt-space-3);
+}
+
+.rules__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mdt-radius-tile);
+  font: var(--mdt-font-tile);
+}
+
+.rules__legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mdt-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--mdt-font-small);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--mdt-space-2);
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+  }
+}
+
+.rules__text {
+  margin: 0;
+}
+
+[data-state='correct'] {
+  &.rules__tile,
+  &::before {
+    background-color: var(--mdt-color-correct);
+  }
+
+  &.rules__tile {
+    box-shadow: var(--mdt-shadow-glow-correct);
+    color: var(--mdt-color-on-correct);
+  }
+}
+
+[data-state='present'] {
+  &.rules__tile,
+  &::before {
+    background-color: var(--mdt-color-present);
+  }
+
+  &.rules__tile {
+    box-shadow: var(--mdt-shadow-glow-present);
+    color: var(--mdt-color-on-present);
+  }
+}
+
+[data-state='absent'] {
+  &.rules__tile,
+  &::before {
+    background-color: var(--mdt-color-absent);
+  }
+
+  &.rules__tile {
+    color: var(--mdt-color-on-absent);
+  }
+}
+
+.rules__start {
+  flex: none;
+}

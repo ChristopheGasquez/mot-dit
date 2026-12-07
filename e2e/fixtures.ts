@@ -5,8 +5,16 @@ import { FakeApi } from './fake-api';
 
 export { expect } from '@playwright/test';
 
-// Every test gets its own fake API, installed before the page loads
-export const test = base.extend<{ api: FakeApi }>({
+// Every test gets its own fake API, installed before the page loads; the rules already seen,
+// unless a test says otherwise
+export const test = base.extend<{ api: FakeApi; onboarded: boolean }>({
+  onboarded: [true, { option: true }],
+  page: async ({ page, onboarded }, use) => {
+    if (onboarded) {
+      await seedStorage(page, { 'motdit:onboarded': true });
+    }
+    await use(page);
+  },
   api: [
     async ({ page }, use) => {
       const api = new FakeApi();

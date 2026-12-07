@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { confirmGuard } from './core/guards/confirm.guard';
 import { gameEndGuard, gameGuard } from './core/guards/game.guard';
 import { startGuard } from './core/guards/start.guard';
 import { Game } from './features/game/game';
@@ -14,14 +15,51 @@ const endOfGameConfig = {
   autoFocus: '.end__replay',
 };
 
+const rules = () => import('./features/rules/rules').then((m) => m.Rules);
+// Focus on "Let's go": Enter closes the rules at first launch
+const rulesConfig = {
+  ariaLabelledBy: 'rules-title',
+  backdropClass: 'dialog-backdrop',
+  panelClass: 'dialog-pane--sheet',
+  autoFocus: '.rules__start',
+};
+
+const settings = () => import('./features/settings/settings').then((m) => m.Settings);
+const settingsConfig = {
+  ariaLabelledBy: 'settings-title',
+  backdropClass: 'dialog-backdrop',
+  panelClass: 'dialog-pane--sheet',
+};
+
 export const routes: Routes = [
-  { path: '', title: 'Mot Dit', component: Home, canActivate: [startGuard] },
+  {
+    path: '',
+    title: 'Mot Dit',
+    component: Home,
+    canActivate: [startGuard],
+    canDeactivate: [confirmGuard],
+    children: [
+      { path: 'rules', component: RoutedDialog, data: { dialog: rules, config: rulesConfig } },
+      {
+        path: 'settings',
+        component: RoutedDialog,
+        data: { dialog: settings, config: settingsConfig },
+      },
+    ],
+  },
   {
     path: 'game',
     title: 'Mot Dit',
     component: Game,
     canActivate: [gameGuard],
+    canDeactivate: [confirmGuard],
     children: [
+      { path: 'rules', component: RoutedDialog, data: { dialog: rules, config: rulesConfig } },
+      {
+        path: 'settings',
+        component: RoutedDialog,
+        data: { dialog: settings, config: settingsConfig },
+      },
       {
         path: 'end',
         component: RoutedDialog,

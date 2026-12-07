@@ -1,0 +1,37 @@
+// Brand guidelines: 34 px tile; a guest's is outlined, a signed-in player's filled with the initial
+.player {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.player--disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.player__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--mdt-color-accent);
+  border-radius: var(--mdt-radius-tile);
+  color: var(--mdt-color-accent-text);
+  font: var(--mdt-font-button);
+}
+
+.player__tile--signed-in {
+  border-color: transparent;
+  background-color: var(--mdt-color-accent);
+  color: var(--mdt-color-on-accent);
+}
