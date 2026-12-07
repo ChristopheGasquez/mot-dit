@@ -1,4 +1,35 @@
 <main class="home">
+  <div class="home__bar">
+    <a
+      class="home__icon"
+      routerLink="rules"
+      [attr.aria-label]="'header.a11y.rules' | transloco">
+      <svg
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        aria-hidden="true">
+        <circle
+          cx="12"
+          cy="12"
+          r="9"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2" />
+        <path
+          d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round" />
+        <circle
+          cx="12"
+          cy="17"
+          r="1.2"
+          fill="currentColor" />
+      </svg>
+    </a>
+  </div>
   <img
     class="home__logo"
     src="logo.svg"
@@ -91,3 +122,4 @@
     {{ (playing() ? 'home.resume' : 'home.play') | transloco }}
   </button>
 </main>
+<router-outlet />

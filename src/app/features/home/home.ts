@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Router } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { catchError, EMPTY, filter, switchMap, tap } from 'rxjs';
 
 import { Lang, Prefs, WordLength } from '../../core/models/motdit.model';
@@ -13,7 +13,7 @@ import { SettingsService } from '../../core/services/settings.service';
 
 // The account part stays provisional until the player menu (MD-203)
 @Component({
-  imports: [TranslocoPipe],
+  imports: [RouterLink, RouterOutlet, TranslocoPipe],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',

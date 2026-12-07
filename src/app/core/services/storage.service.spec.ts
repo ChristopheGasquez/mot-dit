@@ -117,6 +117,14 @@ describe('StorageService', () => {
     });
   });
 
+  it('knows whether the rules were seen on the device', () => {
+    expect(storage.onboarded()).toBe(false);
+
+    storage.saveOnboarded();
+
+    expect(storage.onboarded()).toBe(true);
+  });
+
   describe('preferences', () => {
     it('reads the preferences it saved', () => {
       expect(storage.prefs()).toEqual({});

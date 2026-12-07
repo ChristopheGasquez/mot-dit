@@ -71,7 +71,7 @@ test('S6 account without realm:motdit: back to guest, its data removed', async (
   await page.goto('/');
 
   await expect.poll(() => storedSession(page)).toEqual({ profile: 'guest' });
-  expect(await storedKeys(page)).toEqual(['motdit:session']);
+  expect(await storedKeys(page)).toEqual(['motdit:onboarded', 'motdit:session']);
 });
 
 test('S7 another account on linked-me: the previous account leaves the device', async ({
@@ -91,7 +91,7 @@ test('S7 another account on linked-me: the previous account leaves the device', 
   await page.goto('/');
 
   await expect.poll(() => storedSession(page)).toEqual({ profile: 'user:B', name: 'Player B' });
-  expect(await storedKeys(page)).toEqual(['motdit:session']);
+  expect(await storedKeys(page)).toEqual(['motdit:onboarded', 'motdit:session']);
 });
 
 test('S8 startup never waits for the session check', async ({ page, api }) => {
@@ -124,5 +124,5 @@ test('S10 sign out: the API first, then the device forgets the account', async (
   await expect(page.getByRole('link', { name: 'Se connecter' })).toBeVisible();
   expect(api.calls).toEqual(['GET /auth/me', 'POST /auth/logout']);
   expect(await storedSession(page)).toEqual({ profile: 'guest' });
-  expect(await storedKeys(page)).toEqual(['motdit:session']);
+  expect(await storedKeys(page)).toEqual(['motdit:onboarded', 'motdit:session']);
 });

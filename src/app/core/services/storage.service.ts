@@ -4,6 +4,7 @@ import { CurrentGame, FinishedGame, Played, Prefs, Profile, Session } from '../m
 
 const SESSION_KEY = 'motdit:session';
 const PREFS_KEY = 'motdit:prefs';
+const ONBOARDED_KEY = 'motdit:onboarded';
 const GUEST: Session = { profile: 'guest' };
 // Most recent finished games kept on the device
 const GAMES_KEPT = 200;
@@ -24,6 +25,15 @@ export class StorageService {
 
   savePrefs(prefs: Prefs): void {
     this.#write(PREFS_KEY, prefs);
+  }
+
+  /** The rules were closed once on this device (CA-90). */
+  onboarded(): boolean {
+    return this.#read<boolean>(ONBOARDED_KEY) ?? false;
+  }
+
+  saveOnboarded(): void {
+    this.#write(ONBOARDED_KEY, true);
   }
 
   current(profile: Profile): CurrentGame | null {

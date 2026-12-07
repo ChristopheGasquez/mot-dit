@@ -191,12 +191,18 @@ describe('Home', () => {
     expect(navigate).toHaveBeenCalledWith(['/game']);
   });
 
+  it('opens the rules on demand', () => {
+    const page = render();
+
+    expect(page.querySelector('a[aria-label="Règles"]')?.getAttribute('href')).toBe('/rules');
+  });
+
   it('invites a guest to sign in on linked-me-admin', () => {
     const page = render();
 
     expect(page.textContent).toContain('Connectez-vous pour enregistrer votre progression.');
-    expect(page.querySelector('a')?.getAttribute('href')).toBe(LOGIN_URL);
-    expect(page.querySelector('a')?.textContent?.trim()).toBe('Se connecter');
+    expect(page.querySelector('a.home__account')?.getAttribute('href')).toBe(LOGIN_URL);
+    expect(page.querySelector('a.home__account')?.textContent?.trim()).toBe('Se connecter');
   });
 
   it('replaces the sign-in link offline', () => {
@@ -204,7 +210,7 @@ describe('Home', () => {
 
     const page = render();
 
-    expect(page.querySelector('a')).toBeNull();
+    expect(page.querySelector('a.home__account')).toBeNull();
     expect(page.textContent).toContain('Connexion disponible en ligne uniquement');
   });
 
@@ -223,7 +229,7 @@ describe('Home', () => {
 
     expect(page.textContent).toContain('Bonjour Ada !');
     expect(button(page, 'Se déconnecter')).toBeDefined();
-    expect(page.querySelector('a')).toBeNull();
+    expect(page.querySelector('a.home__account')).toBeNull();
   });
 
   it('asks to sign in again once the session has expired', () => {
@@ -233,8 +239,8 @@ describe('Home', () => {
     const page = render();
 
     expect(page.textContent).toContain('Votre session a expiré.');
-    expect(page.querySelector('a')?.getAttribute('href')).toBe(LOGIN_URL);
-    expect(page.querySelector('a')?.textContent?.trim()).toBe('Se reconnecter');
+    expect(page.querySelector('a.home__account')?.getAttribute('href')).toBe(LOGIN_URL);
+    expect(page.querySelector('a.home__account')?.textContent?.trim()).toBe('Se reconnecter');
   });
 
   it('disables signing out offline', () => {
