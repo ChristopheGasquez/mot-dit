@@ -489,6 +489,30 @@ test('G21 no Vibrations setting on a device that cannot vibrate (CA-104)', async
   await expect(page.getByRole('switch', { name: 'Vibrations' })).toHaveCount(0);
 });
 
+test('G22 no sound before the first action, then all ready (CA-103)', async ({ page }) => {
+  const sounds: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/sounds/')) {
+      sounds.push(new URL(request.url()).pathname);
+    }
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(sounds).toEqual([]);
+
+  await page.getByRole('button', { name: 'Jouer' }).click();
+
+  await expect
+    .poll(() => [...sounds].sort())
+    .toEqual([
+      '/sounds/absent.wav',
+      '/sounds/correct.wav',
+      '/sounds/present.wav',
+      '/sounds/refused.wav',
+    ]);
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 
