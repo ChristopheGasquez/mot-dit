@@ -1,14 +1,15 @@
-import { effect, inject, Injectable, signal } from '@angular/core';
-import { getBrowserLang, TranslocoService } from '@jsverse/transloco';
+import { computed, effect, inject, Injectable } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 
-import { Lang } from '../models/motdit.model';
+import { SettingsService } from './settings.service';
 
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
+  readonly #settings = inject(SettingsService);
   readonly #transloco = inject(TranslocoService);
 
-  /** Language of the texts: the browser's, French unless it is English. */
-  readonly lang = signal<Lang>(getBrowserLang() === 'en' ? 'en' : 'fr');
+  /** Language of the texts: the setting, the browser's at first. */
+  readonly lang = computed(() => this.#settings.prefs().uiLang);
 
   constructor() {
     // At once, not in the effect: the first texts loaded are in the right language
@@ -16,7 +17,7 @@ export class LanguageService {
     effect(() => this.#apply(this.lang()));
   }
 
-  #apply(lang: Lang): void {
+  #apply(lang: string): void {
     this.#transloco.setActiveLang(lang);
     document.documentElement.lang = lang;
   }

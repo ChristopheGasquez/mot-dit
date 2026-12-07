@@ -55,7 +55,7 @@
   </button>
 }
 
-<!-- Statistics (lot 4) and Settings (MD-205) join the menu with their screens -->
+<!-- Statistics join the menu with their screen (lot 4) -->
 <ng-template #menu>
   <div
     class="menu"
@@ -65,6 +65,12 @@
       cdkMenuItem
       routerLink="rules"
       >{{ 'playerMenu.rules' | transloco }}</a
+    >
+    <a
+      class="menu__item"
+      cdkMenuItem
+      routerLink="settings"
+      >{{ 'playerMenu.settings' | transloco }}</a
     >
     @if (inGame()) {
       <button

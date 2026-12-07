@@ -24,6 +24,13 @@ const rulesConfig = {
   autoFocus: '.rules__start',
 };
 
+const settings = () => import('./features/settings/settings').then((m) => m.Settings);
+const settingsConfig = {
+  ariaLabelledBy: 'settings-title',
+  backdropClass: 'dialog-backdrop',
+  panelClass: 'dialog-pane--sheet',
+};
+
 export const routes: Routes = [
   {
     path: '',
@@ -33,6 +40,11 @@ export const routes: Routes = [
     canDeactivate: [confirmGuard],
     children: [
       { path: 'rules', component: RoutedDialog, data: { dialog: rules, config: rulesConfig } },
+      {
+        path: 'settings',
+        component: RoutedDialog,
+        data: { dialog: settings, config: settingsConfig },
+      },
     ],
   },
   {
@@ -43,6 +55,11 @@ export const routes: Routes = [
     canDeactivate: [confirmGuard],
     children: [
       { path: 'rules', component: RoutedDialog, data: { dialog: rules, config: rulesConfig } },
+      {
+        path: 'settings',
+        component: RoutedDialog,
+        data: { dialog: settings, config: settingsConfig },
+      },
       {
         path: 'end',
         component: RoutedDialog,

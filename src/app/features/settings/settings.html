@@ -1,0 +1,118 @@
+<header class="settings__header">
+  <h2
+    id="settings-title"
+    class="settings__title">
+    {{ 'settings.title' | transloco }}
+  </h2>
+  <button
+    type="button"
+    class="settings__close"
+    [attr.aria-label]="'common.close' | transloco"
+    (click)="dialogRef.close()">
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true">
+      <path
+        d="M6 6l12 12M18 6L6 18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round" />
+    </svg>
+  </button>
+</header>
+
+<section>
+  <h3 class="settings__section">{{ 'settings.sections.game' | transloco }}</h3>
+  <div class="settings__row">
+    <span class="settings__label">
+      {{ 'settings.firstLetter' | transloco }}
+      <small
+        id="settings-first-letter-hint"
+        class="settings__hint"
+        >{{ 'settings.firstLetterNextGame' | transloco }}</small
+      >
+    </span>
+    <button
+      type="button"
+      class="settings__switch"
+      role="switch"
+      aria-describedby="settings-first-letter-hint"
+      [attr.aria-label]="'settings.firstLetter' | transloco"
+      [attr.aria-checked]="prefs().firstLetterGiven"
+      (click)="update({ firstLetterGiven: !prefs().firstLetterGiven })"></button>
+  </div>
+  <div class="settings__row">
+    <span
+      id="settings-keyboard"
+      class="settings__label">
+      {{ 'settings.keyboard' | transloco }}
+    </span>
+    <div
+      class="settings__options"
+      role="group"
+      aria-labelledby="settings-keyboard">
+      @for (keyboard of keyboards; track keyboard) {
+        <button
+          type="button"
+          class="settings__option"
+          [attr.aria-pressed]="prefs().keyboard === keyboard"
+          (click)="update({ keyboard })">
+          {{ keyboardLabels[keyboard] | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+</section>
+
+<section>
+  <h3 class="settings__section">{{ 'settings.sections.display' | transloco }}</h3>
+  <div class="settings__row">
+    <span
+      id="settings-language"
+      class="settings__label">
+      {{ 'settings.interfaceLanguage' | transloco }}
+    </span>
+    <div
+      class="settings__options"
+      role="group"
+      aria-labelledby="settings-language">
+      @for (lang of langs; track lang) {
+        <button
+          type="button"
+          class="settings__option"
+          [attr.aria-pressed]="prefs().uiLang === lang"
+          [attr.aria-label]="'common.languages.' + lang | transloco"
+          (click)="update({ uiLang: lang })">
+          {{ 'common.languageShort.' + lang | transloco }}
+        </button>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Profile link and sign-out (lot 3), data reset (MD-317) and About (MD-507) come later -->
+<section>
+  <h3 class="settings__section">{{ 'settings.sections.account' | transloco }}</h3>
+  @if (auth.signedIn()) {
+    <p class="settings__account">
+      {{ 'settings.signedInAs' | transloco: { name: auth.session().name } }}
+    </p>
+  } @else if (online()) {
+    <a
+      class="button button--primary settings__sign-in"
+      [href]="auth.loginUrl"
+      >{{ 'settings.signIn' | transloco }}</a
+    >
+  } @else {
+    <button
+      type="button"
+      class="button button--primary settings__sign-in"
+      disabled>
+      {{ 'settings.signIn' | transloco }}
+    </button>
+    <p class="settings__hint">{{ 'settings.needsConnection' | transloco }}</p>
+  }
+</section>

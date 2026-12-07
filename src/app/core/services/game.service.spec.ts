@@ -6,6 +6,7 @@ import { CurrentGame, Session } from '../models/motdit.model';
 import { AuthService } from './auth.service';
 import { Dictionary, DictionaryService } from './dictionary.service';
 import { GameService, REVEAL_STEP_MS } from './game.service';
+import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
 
 // A single solution makes the draw deterministic
@@ -410,6 +411,17 @@ describe('GameService', () => {
       expect(service.game()).toMatchObject({ lang: 'fr', wordLength: 6, guesses: [], input: 'J' });
       expect(service.finished()).toBeNull();
       expect(service.elapsedMs()).toBe(5000);
+    });
+
+    it('replays with the first letter setting of the moment (CA-100)', () => {
+      service.start('fr', 6, true).subscribe();
+      TestBed.inject(SettingsService).update({ firstLetterGiven: false });
+      expect(service.game()?.input).toBe('J');
+      play('ARDIN');
+
+      service.replay().subscribe();
+
+      expect(service.game()).toMatchObject({ firstLetterGiven: false, input: '' });
     });
 
     it('replays nothing without a game', () => {

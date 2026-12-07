@@ -7,6 +7,7 @@ import { filter, tap } from 'rxjs';
 
 import { ConfirmService } from '../../core/services/confirm.service';
 import { GameService } from '../../core/services/game.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Toast } from '../../shared/components/toast/toast';
 import { PlayerMenu } from '../player-menu/player-menu';
@@ -29,15 +30,20 @@ export class Game {
   readonly #confirm = inject(ConfirmService);
   readonly #destroyRef = inject(DestroyRef);
   readonly #dialog = inject(Dialog);
+  readonly #settings = inject(SettingsService);
   readonly #toast = inject(ToastService);
 
   protected readonly service = inject(GameService);
   protected readonly shaking = signal(false);
 
-  // The 'auto' layout follows the word language; the setting comes with lot 2
-  protected readonly layout = computed<KeyboardLayout>(() =>
-    this.service.game()?.lang === 'en' ? 'qwerty' : 'azerty',
-  );
+  // 'auto' follows the word language (CA-105); a forced layout stays (CA-106)
+  protected readonly layout = computed<KeyboardLayout>(() => {
+    const keyboard = this.#settings.prefs().keyboard;
+    if (keyboard !== 'auto') {
+      return keyboard;
+    }
+    return this.service.game()?.lang === 'en' ? 'qwerty' : 'azerty';
+  });
 
   constructor() {
     // The clock counts only while the game shows (CA-41)
