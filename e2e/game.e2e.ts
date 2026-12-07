@@ -361,6 +361,71 @@ test('G16 the player menu of a guest in a game (CA-95) @mobile', async ({ page, 
   await expect(page).toHaveURL(/\/game$/);
 });
 
+test('G17 back and Escape close a window without leaving the screen (CA-93)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  const menu = page.getByRole('button', { name: 'Menu du joueur' });
+  const abandon = page.getByRole('dialog', { name: 'Abandonner la partie ?' });
+
+  // A confirmation, out of the URL
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await expect(abandon).toBeVisible();
+  await page.goBack();
+  await expect(abandon).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.keyboard.type('outarde');
+  await expect(row(page, 0).last()).toHaveText('E');
+
+  // The end window
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await abandon.getByRole('button', { name: 'Abandonner', exact: true }).click();
+  const end = page.getByRole('dialog', { name: 'Perdu' });
+  await expect(end).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(end).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
+
+  // Back home, then a confirmation of the home page
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click();
+  await page.getByRole('button', { name: '6 lettres' }).click();
+  const change = page.getByRole('dialog', { name: 'Changer de réglages ?' });
+  await expect(change).toBeVisible();
+  await page.goBack();
+  await expect(change).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: 'Reprendre' })).toBeVisible();
+
+  // The history is as it was: back leaves the home page for the game
+  await page.goBack();
+  await expect(page).toHaveURL(/\/game$/);
+});
+
+test('G18 back closes the end window, on the game screen (CA-93)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
+  const end = page.getByRole('dialog', { name: 'Perdu' });
+  await expect(end).toBeVisible();
+
+  await page.goBack();
+
+  await expect(end).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 
