@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 
 import fr from '../../../../../public/i18n/fr.json';
 import { FinishedGame } from '../../../core/models/motdit.model';
+import { AccountTotals } from '../../../core/motdit/account-totals';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConnectivityService } from '../../../core/services/connectivity.service';
 import { GameService } from '../../../core/services/game.service';
@@ -34,12 +35,14 @@ describe('EndOfGame', () => {
   const signedIn = signal(false);
   const online = signal(true);
   const replay = vi.fn();
+  const totals = signal<AccountTotals | null>(null);
 
   beforeEach(() => {
     finished.set(WON);
     signedIn.set(false);
     online.set(true);
     replay.mockReset();
+    totals.set(null);
     TestBed.configureTestingModule({
       imports: [
         EndOfGame,
@@ -51,7 +54,7 @@ describe('EndOfGame', () => {
       ],
       providers: [
         provideRouter([]),
-        { provide: GameService, useValue: { finished, replay } },
+        { provide: GameService, useValue: { finished, replay, totals } },
         { provide: AuthService, useValue: { signedIn, loginUrl: LOGIN_URL } },
         { provide: ConnectivityService, useValue: { online } },
         { provide: LanguageService, useValue: { lang: signal('fr') } },
@@ -72,6 +75,39 @@ describe('EndOfGame', () => {
         `${stat.querySelector('dt')?.textContent?.trim()} ${stat.querySelector('dd')?.textContent?.trim()}`,
     );
   }
+
+  describe('total and record', () => {
+    it('shows the total of the account and a new record (CA-47)', () => {
+      signedIn.set(true);
+      totals.set({ total: 21_089, record: true });
+
+      const page = render();
+
+      expect(page.querySelector('.end__total span')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Total cumulé 21 089',
+      );
+      expect(page.querySelector('.end__record')?.textContent?.trim()).toBe('Nouveau record');
+    });
+
+    it('shows the total alone without a record (CA-48)', () => {
+      signedIn.set(true);
+      totals.set({ total: 21_750, record: false });
+
+      const page = render();
+
+      expect(page.querySelector('.end__total strong')?.textContent?.replace(/\s/g, ' ')).toBe(
+        '21 750',
+      );
+      expect(page.querySelector('.end__record')).toBeNull();
+    });
+
+    it('shows nothing when neither is known, nor for a guest (CA-46)', () => {
+      expect(render().querySelector('.end__total')).toBeNull();
+
+      totals.set({ total: null, record: false });
+      expect(render().querySelector('.end__total')).toBeNull();
+    });
+  });
 
   it('shows a game won: tries, time and score (CA-30)', () => {
     const page = render();

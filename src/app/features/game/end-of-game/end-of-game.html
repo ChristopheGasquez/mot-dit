@@ -29,6 +29,20 @@
       <dd>{{ score() }}</dd>
     </div>
   </dl>
+  @if (totals(); as totals) {
+    @if (total() || totals.record) {
+      <p class="end__total">
+        @if (total()) {
+          <span
+            >{{ 'end.total' | transloco }} <strong>{{ total() }}</strong></span
+          >
+        }
+        @if (totals.record) {
+          <span class="end__record">{{ 'end.newRecord' | transloco }}</span>
+        }
+      </p>
+    }
+  }
   @if (!auth.signedIn()) {
     @if (online()) {
       <a

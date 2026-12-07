@@ -66,6 +66,27 @@
   }
 }
 
+// Total and record under the figures (design 04)
+.end__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mdt-space-2);
+  margin: 0;
+  padding: var(--mdt-space-3);
+  border-radius: var(--mdt-radius-control);
+  background-color: var(--mdt-color-surface-strong);
+}
+
+.end__record {
+  padding: var(--mdt-space-1) var(--mdt-space-3);
+  border-radius: var(--mdt-radius-pill);
+  background-color: var(--mdt-color-present);
+  color: var(--mdt-color-on-present);
+  font: var(--mdt-font-small);
+  font-weight: 700;
+}
+
 .end__invite {
   margin: 0;
   color: var(--mdt-color-muted);

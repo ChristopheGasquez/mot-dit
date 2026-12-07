@@ -6,11 +6,13 @@ import { filter, firstValueFrom, fromEvent, merge } from 'rxjs';
 import { MOTDIT } from '../models/motdit.constants';
 import {
   CachedStats,
+  Lang,
   PostGamesResponse,
   Profile,
   QueueItem,
   StatsResponse,
   SyncResponse,
+  WordLength,
 } from '../models/motdit.model';
 import { applySync } from '../motdit/apply-sync';
 import { AppConfigService } from './app-config.service';
@@ -201,14 +203,33 @@ export class SyncService {
       'all-all': {},
       [`${wordLang}-${wordLength}`]: { lang: wordLang, wordLength },
     };
-    const stats: CachedStats = full ? {} : this.#storage.stats(profile);
+    const stats: CachedStats = {};
     for (const [key, params] of Object.entries(filters)) {
       stats[key] = await firstValueFrom(
         this.#http.get<StatsResponse>(`${this.#config.apiUrl}/motdit/stats`, { params }),
       );
     }
+    this.#saveStats(profile, stats, full);
+  }
+
+  /** Stats of a combination at the start of a game online; on an error the cached ones stay. */
+  refreshStats(lang: Lang, wordLength: WordLength): void {
+    const { profile } = this.#auth.session();
+    if (!this.#auth.verified() || !this.#online()) {
+      return;
+    }
+    this.#http
+      .get<StatsResponse>(`${this.#config.apiUrl}/motdit/stats`, { params: { lang, wordLength } })
+      .subscribe({
+        next: (stats) => this.#saveStats(profile, { [`${lang}-${wordLength}`]: stats }),
+        error: () => undefined,
+      });
+  }
+
+  // Read when saving, so that stats received meanwhile stay
+  #saveStats(profile: Profile, stats: CachedStats, full = false): void {
     if (this.#auth.session().profile === profile) {
-      this.#storage.saveStats(profile, stats);
+      this.#storage.saveStats(profile, { ...(full ? {} : this.#storage.stats(profile)), ...stats });
     }
   }
 

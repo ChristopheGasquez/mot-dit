@@ -56,6 +56,8 @@ export class FakeApi {
   rejectGames = false;
   /** What GET /motdit/sync answers: the account on the server. */
   account: { games: unknown[]; played: unknown[] } = { games: [], played: [] };
+  /** Scores in every answer of GET /motdit/stats. */
+  stats: { totalScore: number; bestScore: number | null } = { totalScore: 0, bestScore: null };
   /** Requests received, preflights excepted, in order. */
   readonly requests: ApiRequest[] = [];
   readonly #failures = new Map<string, Reply>();
@@ -144,7 +146,10 @@ export class FakeApi {
           ? [200, { serverTime: SERVER_TIME, full: false, games: [], cycles: [] }]
           : [200, { serverTime: SERVER_TIME, full: true, cycles: [], ...this.account }];
       case 'GET /motdit/stats':
-        return [200, { filter: Object.fromEntries(query), played: this.account.games.length }];
+        return [
+          200,
+          { filter: Object.fromEntries(query), played: this.account.games.length, ...this.stats },
+        ];
       default:
         return [404, { message: 'Not Found' }];
     }
