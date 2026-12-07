@@ -27,6 +27,8 @@ export class AuthService {
   readonly reconnectNeeded = computed(() => this.signedIn() && this.sessionExpired());
   /** "Your account does not have access to Mot Dit" to show once. */
   readonly accessDenied = signal(false);
+  /** A new account on the device (button or session found at startup): guest games can join it. */
+  readonly signedInAnew = signal(false);
 
   /** At startup, without blocking it: errors (network, 429, 5xx, rejected refresh) change nothing. */
   checkSession(): void {
@@ -88,6 +90,8 @@ export class AuthService {
     if (this.session().profile !== profile) {
       // Another account than the device's: like a sign-out of the first one
       this.#leaveProfile();
+      this.#storage.moveCurrent('guest', profile);
+      this.signedInAnew.set(true);
     }
     this.sessionExpired.set(false);
     this.#setSession({ ...this.session(), profile, name: me.name });

@@ -41,6 +41,18 @@ describe('ConfirmService', () => {
     expect(cancel.textContent?.trim()).toBe('Continuer la partie');
   });
 
+  it('picks the singular or plural title from a count', () => {
+    for (const [count, title] of [
+      [1, 'Rattacher votre partie à votre compte ?'],
+      [12, 'Rattacher vos 12 parties à votre compte ?'],
+    ] as const) {
+      service.ask('confirm.attach', { count }).subscribe();
+      TestBed.tick();
+      const titles = document.querySelectorAll('app-confirm-dialog h2');
+      expect(titles[titles.length - 1].textContent?.trim()).toBe(title);
+    }
+  });
+
   it('gives the focus to the safe answer', async () => {
     const { cancel } = ask();
 

@@ -18,4 +18,13 @@ export interface ConfirmData {
 export class ConfirmDialog {
   protected readonly data = inject<ConfirmData>(DIALOG_DATA);
   protected readonly dialogRef = inject<DialogRef<boolean>>(DialogRef);
+  // A count in the params picks the singular or plural title
+  protected readonly titleKey = this.#titleKey(this.data.params?.['count']);
+
+  #titleKey(count: unknown): string {
+    if (count === undefined) {
+      return '.title';
+    }
+    return count === 1 ? '.title_one' : '.title_other';
+  }
 }

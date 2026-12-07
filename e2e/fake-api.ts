@@ -79,7 +79,8 @@ export class FakeApi {
       return route.fulfill({ status: 204, headers: PREFLIGHT });
     }
     const path = new URL(request.url()).pathname;
-    this.requests.push({ method, path, body: request.postDataJSON() });
+    const body = request.postDataJSON();
+    this.requests.push({ method, path, body });
     if (this.#hanging.has(`${method} ${path}`)) {
       return;
     }
@@ -87,11 +88,11 @@ export class FakeApi {
     if (failure?.[0] === 0) {
       return route.abort('internetdisconnected');
     }
-    const [status, json] = failure ?? this.#reply(method, path);
+    const [status, json] = failure ?? this.#reply(method, path, body);
     return route.fulfill({ status, json, headers: CORS });
   }
 
-  #reply(method: string, path: string): Reply {
+  #reply(method: string, path: string, body: { games?: { id: string }[] } | null): Reply {
     if (this.accessExpired && path !== '/auth/refresh') {
       return [401, { message: 'Unauthorized' }];
     }
@@ -108,6 +109,11 @@ export class FakeApi {
       case 'POST /auth/logout':
         this.user = null;
         return [201, { message: 'Logged out', code: 'auth.logout.success' }];
+      case 'POST /motdit/games':
+        return [
+          200,
+          { accepted: (body?.games ?? []).map(({ id }) => id), duplicates: [], rejected: [] },
+        ];
       default:
         return [404, { message: 'Not Found' }];
     }

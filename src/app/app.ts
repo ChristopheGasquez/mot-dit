@@ -10,6 +10,7 @@ import {
 } from '@angular/router';
 import { filter, take, tap } from 'rxjs/operators';
 
+import { AttachService } from './core/services/attach.service';
 import { AuthService } from './core/services/auth.service';
 import { ToastService } from './core/services/toast.service';
 
@@ -20,6 +21,7 @@ import { ToastService } from './core/services/toast.service';
   templateUrl: './app.html',
 })
 export class App {
+  readonly #attach = inject(AttachService);
   readonly #auth = inject(AuthService);
   readonly #toast = inject(ToastService);
 
@@ -44,6 +46,16 @@ export class App {
     effect(() => {
       if (this.#auth.accessDenied()) {
         untracked(() => this.#toast.show('account.accessDenied'));
+      }
+    });
+
+    // At each sign-in of a new account on the device (CA-73, CA-130)
+    effect(() => {
+      if (this.#auth.signedInAnew()) {
+        untracked(() => {
+          this.#auth.signedInAnew.set(false);
+          this.#attach.offer();
+        });
       }
     });
   }
