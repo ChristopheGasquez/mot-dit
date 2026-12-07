@@ -48,6 +48,8 @@ export class FakeApi {
   user: MeResponse | null = player();
   /** Expired access token: every request but the refresh answers 401 without code. */
   accessExpired = false;
+  /** POST /motdit/games rejects every game (inconsistent data). */
+  rejectGames = false;
   /** Requests received, preflights excepted, in order. */
   readonly requests: ApiRequest[] = [];
   readonly #failures = new Map<string, Reply>();
@@ -109,11 +111,19 @@ export class FakeApi {
       case 'POST /auth/logout':
         this.user = null;
         return [201, { message: 'Logged out', code: 'auth.logout.success' }];
-      case 'POST /motdit/games':
-        return [
-          200,
-          { accepted: (body?.games ?? []).map(({ id }) => id), duplicates: [], rejected: [] },
-        ];
+      case 'POST /motdit/games': {
+        const ids = (body?.games ?? []).map(({ id }) => id);
+        return this.rejectGames
+          ? [
+              200,
+              {
+                accepted: [],
+                duplicates: [],
+                rejected: ids.map((id) => ({ id, code: 'motdit.game.inconsistent_result' })),
+              },
+            ]
+          : [200, { accepted: ids, duplicates: [], rejected: [] }];
+      }
       default:
         return [404, { message: 'Not Found' }];
     }

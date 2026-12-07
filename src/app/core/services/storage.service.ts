@@ -1,6 +1,14 @@
 import { Injectable } from '@angular/core';
 
-import { CurrentGame, FinishedGame, Played, Prefs, Profile, Session } from '../models/motdit.model';
+import {
+  CurrentGame,
+  FinishedGame,
+  Played,
+  Prefs,
+  Profile,
+  QueueItem,
+  Session,
+} from '../models/motdit.model';
 
 const SESSION_KEY = 'motdit:session';
 const PREFS_KEY = 'motdit:prefs';
@@ -79,6 +87,15 @@ export class StorageService {
 
   savePlayed(profile: Profile, played: Played): void {
     this.#write(`motdit:${profile}:played`, played);
+  }
+
+  /** Sends waiting for the API, in order (signed-in profiles only). */
+  queue(profile: Profile): QueueItem[] {
+    return this.#read<QueueItem[]>(`motdit:${profile}:queue`) ?? [];
+  }
+
+  saveQueue(profile: Profile, queue: QueueItem[]): void {
+    this.#write(`motdit:${profile}:queue`, queue);
   }
 
   /** Every key of a profile (current game, games, played words, queue, stats). */

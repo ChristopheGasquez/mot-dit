@@ -35,3 +35,13 @@
   background-color: var(--mdt-color-accent);
   color: var(--mdt-color-on-accent);
 }
+
+// Data waiting to be sent: discreet, beside the tile
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+.player__sync {
+  color: var(--mdt-color-muted);
+}

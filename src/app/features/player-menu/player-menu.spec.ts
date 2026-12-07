@@ -12,6 +12,7 @@ import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PlayerMenu } from './player-menu';
+import { SyncService } from '../../core/services/sync.service';
 
 const LOGIN_URL = 'https://admin.test/auth/login?returnUrl=x';
 
@@ -19,6 +20,7 @@ describe('PlayerMenu', () => {
   const session = signal<Session>({ profile: 'guest' });
   const signedIn = signal(false);
   const online = signal(true);
+  const pending = signal(0);
   const status = signal<GameStatus | null>('playing');
   const logout = vi.fn<() => Observable<void>>();
   const ask = vi.fn<(key: string) => Observable<boolean>>();
@@ -29,6 +31,7 @@ describe('PlayerMenu', () => {
     session.set({ profile: 'guest' });
     signedIn.set(false);
     online.set(true);
+    pending.set(0);
     status.set('playing');
     logout.mockReset();
     ask.mockReset();
@@ -44,6 +47,7 @@ describe('PlayerMenu', () => {
       ],
       providers: [
         provideRouter([]),
+        { provide: SyncService, useValue: { pending } },
         {
           provide: AuthService,
           useValue: { session, signedIn, logout, loginUrl: LOGIN_URL },
@@ -101,6 +105,20 @@ describe('PlayerMenu', () => {
       expect(page.querySelector('a')).toBeNull();
       expect(page.querySelector('.player')?.getAttribute('aria-disabled')).toBe('true');
     });
+  });
+
+  it('shows a discreet icon while data waits to be sent (CA-77)', () => {
+    signIn();
+    expect(render().querySelector('.player__sync')).toBeNull();
+
+    pending.set(3);
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('.player__sync')
+        ?.getAttribute('aria-label'),
+    ).toBe('Données en attente de synchronisation');
   });
 
   it('opens the menu of a guest in a game (CA-95)', () => {

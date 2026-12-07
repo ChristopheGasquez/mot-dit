@@ -117,6 +117,16 @@ describe('StorageService', () => {
     });
   });
 
+  it('reads the queue it saved, per profile', () => {
+    const reset = { kind: 'cycleReset', lang: 'fr', wordLength: 6, resetAt: 'x' } as const;
+    expect(storage.queue('user:1')).toEqual([]);
+
+    storage.saveQueue('user:1', [reset]);
+
+    expect(storage.queue('user:1')).toEqual([reset]);
+    expect(storage.queue('user:2')).toEqual([]);
+  });
+
   it('knows whether the rules were seen on the device', () => {
     expect(storage.onboarded()).toBe(false);
 
