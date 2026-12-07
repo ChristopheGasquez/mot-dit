@@ -490,6 +490,56 @@ describe('GameService', () => {
     });
   });
 
+  describe('profile of the device changing', () => {
+    function storage(): StorageService {
+      return TestBed.inject(StorageService);
+    }
+
+    it('drops the game of an account that left, and saves nothing for the next one (CA-134)', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+      typeWord(service, 'AUNES');
+      service.submit();
+      expect(service.revealing()).toBe(true);
+
+      session.set({ profile: 'user:B' });
+      TestBed.tick();
+
+      expect(service.game()).toBeNull();
+      expect(service.revealing()).toBe(false);
+      expect(service.finished()).toBeNull();
+      expect(service.elapsedMs()).toBe(0);
+      service.typeLetter('A');
+      expect(storage().current('user:B')).toBeNull();
+    });
+
+    it('loads the game of the new profile, if any', () => {
+      service.start('fr', 6, true).subscribe();
+      const other = { ...service.game()!, id: 'other', input: 'JA' };
+      storage().saveCurrent('user:B', other);
+
+      session.set({ profile: 'user:B' });
+      TestBed.tick();
+
+      expect(service.game()).toEqual(other);
+      service.typeLetter('R');
+      expect(storage().current('user:B')?.input).toBe('JAR');
+    });
+
+    it('keeps the game of a guest who signs in, moved to the account (CA-137)', () => {
+      service.start('fr', 6, true).subscribe();
+      typeWord(service, 'AUNES');
+      service.submit();
+      storage().moveCurrent('guest', 'user:B');
+
+      session.set({ profile: 'user:B' });
+      TestBed.tick();
+
+      expect(service.game()?.guesses).toEqual(['JAUNES']);
+      expect(service.revealing()).toBe(true);
+    });
+  });
+
   describe('game being played', () => {
     function saved(): CurrentGame | null {
       return TestBed.inject(StorageService).current('guest');

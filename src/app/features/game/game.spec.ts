@@ -408,6 +408,18 @@ describe('Game', () => {
     });
   });
 
+  it('goes back home once the game has left with its account (CA-134)', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(Game);
+    fixture.detectChanges();
+    expect(navigate).not.toHaveBeenCalled();
+
+    game.set(null);
+    fixture.detectChanges();
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/']);
+  });
+
   describe('abandon', () => {
     // From the player menu, tested on its own
     function abandonFromMenu(): void {

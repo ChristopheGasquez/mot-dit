@@ -273,3 +273,34 @@ test('S25 sign-out tries the queue first, then warns about the games lost (CA-81
   await expect.poll(() => storedSession(page)).toEqual({ profile: 'guest' });
   expect((await storedKeys(page)).filter((key) => key.startsWith('motdit:user:u1:'))).toEqual([]);
 });
+
+test('S26 another account found while A was playing: A leaves with its game and queue (CA-134)', async ({
+  page,
+  api,
+}) => {
+  await seedStorage(page, {
+    'motdit:session': { profile: 'user:A', name: 'Player A' },
+    'motdit:user:A:queue': [{ kind: 'game', game: { id: '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9cb1' } }],
+    'motdit:user:A:current': {
+      id: '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9cb2',
+      lang: 'fr',
+      wordLength: 8,
+      word: 'MOUTARDE',
+      firstLetterGiven: true,
+      guesses: [],
+      input: 'MOU',
+      elapsedMs: 5000,
+    },
+  });
+  api.user = player('B');
+
+  await page.goto('/');
+
+  await expect.poll(() => storedSession(page)).toMatchObject({ profile: 'user:B' });
+  await expect(page).toHaveURL(`${APP_URL}/`);
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+  const keys = await storedKeys(page);
+  expect(keys.filter((key) => key.startsWith('motdit:user:A:'))).toEqual([]);
+  expect(keys).not.toContain('motdit:user:B:current');
+  expect(api.calls).not.toContain('POST /motdit/games');
+});
