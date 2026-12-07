@@ -80,6 +80,7 @@ describe('AuthService', () => {
       expect(auth.session()).toEqual({ profile: 'user:B', name: 'Player B' });
       expect(storedSession()).toEqual({ profile: 'user:B', name: 'Player B' });
       expect(auth.signedInAnew()).toBe(true);
+      expect(auth.verified()).toBe(true);
     });
 
     it('carries the game a guest is playing over to the account (CA-137)', () => {
@@ -135,6 +136,19 @@ describe('AuthService', () => {
       expect(auth.accessDenied()).toBe(true);
       expect(localStorage.getItem('motdit:guest:games')).toBe('[]');
       expect(auth.signedInAnew()).toBe(false);
+      expect(auth.verified()).toBe(false);
+    });
+
+    it('confirms the account until it leaves the device', () => {
+      create({ profile: 'user:A', name: 'Player A' });
+      expect(auth.verified()).toBe(false);
+
+      auth.checkSession();
+      http.expectOne(ME).flush(me('A'));
+      expect(auth.verified()).toBe(true);
+
+      auth.denyAccess();
+      expect(auth.verified()).toBe(false);
     });
 
     it('turns a signed-in player into a guest when the account lost its access', () => {

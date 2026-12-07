@@ -10,6 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
+import { SyncService } from '../../core/services/sync.service';
 import { ToastService } from '../../core/services/toast.service';
 
 /** Player tile and its menu; a guest at home goes straight to sign-in (CA-94 to CA-96). */
@@ -31,6 +32,7 @@ export class PlayerMenu {
 
   protected readonly auth = inject(AuthService);
   protected readonly online = inject(ConnectivityService).online;
+  protected readonly pending = inject(SyncService).pending;
   protected readonly playing = computed(() => this.#game.status() === 'playing');
   protected readonly initial = computed(() =>
     (this.auth.session().name?.trim()[0] ?? '').toUpperCase(),

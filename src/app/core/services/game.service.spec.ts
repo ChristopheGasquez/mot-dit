@@ -8,6 +8,7 @@ import { Dictionary, DictionaryService } from './dictionary.service';
 import { GameService, REVEAL_STEP_MS } from './game.service';
 import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
+import { SyncService } from './sync.service';
 
 // A single solution makes the draw deterministic
 const dictionary: Dictionary = {
@@ -30,6 +31,7 @@ function typeWord(service: GameService, letters: string): void {
 
 describe('GameService', () => {
   const session = signal<Session>({ profile: 'guest' });
+  const enqueue = vi.fn();
   let service: GameService;
 
   /** Types the letters, plays the row and waits for the end of its reveal. */
@@ -43,10 +45,12 @@ describe('GameService', () => {
     vi.useFakeTimers();
     localStorage.clear();
     session.set({ profile: 'guest' });
+    enqueue.mockReset();
     TestBed.configureTestingModule({
       providers: [
         { provide: DictionaryService, useValue: { get: () => of(dictionary) } },
         { provide: AuthService, useValue: { session } },
+        { provide: SyncService, useValue: { enqueue } },
       ],
     });
     service = TestBed.inject(GameService);
@@ -343,6 +347,7 @@ describe('GameService', () => {
         playedAt: expect.stringMatching(/^2026-12-06T10:01:1/),
       };
       expect(service.finished()).toEqual(finished);
+      expect(enqueue).toHaveBeenCalledWith('guest', { kind: 'game', game: finished });
       expect(storage().games('guest')).toEqual([finished]);
       expect(storage().played('guest')).toEqual({ 'fr-6': { resetAt: null, words: ['JARDIN'] } });
     });
@@ -398,6 +403,12 @@ describe('GameService', () => {
       expect(storage().played('guest')).toEqual({
         'fr-6': { resetAt: '2026-12-06T10:00:00.000Z', words: [] },
         'en-5': { resetAt: null, words: ['HEART'] },
+      });
+      expect(enqueue).toHaveBeenCalledWith('guest', {
+        kind: 'cycleReset',
+        lang: 'fr',
+        wordLength: 6,
+        resetAt: '2026-12-06T10:00:00.000Z',
       });
     });
 
@@ -549,6 +560,8 @@ describe('GameService', () => {
         providers: [
           { provide: DictionaryService, useValue: { get: () => of(dictionary) } },
           { provide: AuthService, useValue: { session } },
+          { provide: SyncService, useValue: { enqueue } },
+          { provide: SyncService, useValue: { enqueue } },
         ],
       });
       const reopened = TestBed.inject(GameService);
@@ -573,6 +586,8 @@ describe('GameService', () => {
         providers: [
           { provide: DictionaryService, useValue: { get: () => throwError(() => new Error('x')) } },
           { provide: AuthService, useValue: { session } },
+          { provide: SyncService, useValue: { enqueue } },
+          { provide: SyncService, useValue: { enqueue } },
         ],
       });
       const reopened = TestBed.inject(GameService);

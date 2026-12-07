@@ -22,6 +22,7 @@ import { AuthService } from './auth.service';
 import { Dictionary, DictionaryService } from './dictionary.service';
 import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
+import { SyncService } from './sync.service';
 
 /** Time between two tiles of a guess turning over; also the duration of the CSS animation. */
 export const REVEAL_STEP_MS = 300;
@@ -33,6 +34,7 @@ export class GameService {
   readonly #dictionaries = inject(DictionaryService);
   readonly #settings = inject(SettingsService);
   readonly #storage = inject(StorageService);
+  readonly #sync = inject(SyncService);
   #dictionary?: Dictionary;
   #reveal?: Subscription;
 
@@ -224,9 +226,9 @@ export class GameService {
     const combo: Combo = `${lang}-${wordLength}`;
     const { word, cycleEnded } = pickWord(solutions, new Set(played[combo]?.words), Math.random);
     if (cycleEnded) {
-      // Sent to the server with the queue (lot 3)
       const reset = { resetAt: new Date().toISOString(), words: [] };
       this.#storage.savePlayed(profile, { ...played, [combo]: reset });
+      this.#sync.enqueue(profile, { kind: 'cycleReset', lang, wordLength, resetAt: reset.resetAt });
     }
     return word;
   }
@@ -262,6 +264,7 @@ export class GameService {
       [combo]: { ...current, words: [...current.words, game.word] },
     });
     this.#finished.set(finished);
+    this.#sync.enqueue(profile, { kind: 'game', game: finished });
   }
 
   // Tile i turns over at i steps; the reveal ends once the last one has turned

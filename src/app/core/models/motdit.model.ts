@@ -54,6 +54,11 @@ export interface FinishedGame {
   playedAt: string; // ISO 8601, UTC
 }
 
+/** A send waiting for the API (motdit:<profile>:queue), in order. */
+export type QueueItem =
+  | { kind: 'game'; game: FinishedGame }
+  | { kind: 'cycleReset'; lang: Lang; wordLength: WordLength; resetAt: string };
+
 /** Answer of POST /motdit/games: every game sent is in one of the lists. */
 export interface PostGamesResponse {
   accepted: string[];

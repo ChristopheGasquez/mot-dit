@@ -29,6 +29,8 @@ export class AuthService {
   readonly accessDenied = signal(false);
   /** A new account on the device (button or session found at startup): guest games can join it. */
   readonly signedInAnew = signal(false);
+  /** The API confirmed the account of the device: its queue may be sent. */
+  readonly verified = signal(false);
 
   /** At startup, without blocking it: errors (network, 429, 5xx, rejected refresh) change nothing. */
   checkSession(): void {
@@ -94,6 +96,7 @@ export class AuthService {
       this.signedInAnew.set(true);
     }
     this.sessionExpired.set(false);
+    this.verified.set(true);
     this.#setSession({ ...this.session(), profile, name: me.name });
   }
 
@@ -101,6 +104,7 @@ export class AuthService {
     const { profile } = this.session();
     if (profile !== 'guest') {
       this.#storage.removeProfile(profile);
+      this.verified.set(false);
       this.#setSession({ profile: 'guest' });
     }
   }

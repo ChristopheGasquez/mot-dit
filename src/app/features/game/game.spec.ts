@@ -18,6 +18,7 @@ import { SoundService } from '../../core/services/sound.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PlayerMenu } from '../player-menu/player-menu';
 import { Game } from './game';
+import { SyncService } from '../../core/services/sync.service';
 
 const GAME: CurrentGame = {
   id: 'g1',
@@ -89,6 +90,7 @@ describe('Game', () => {
         { provide: ConfirmService, useValue: { ask } },
         { provide: SoundService, useValue: { play } },
         { provide: HapticsService, useValue: { vibrate } },
+        { provide: SyncService, useValue: { pending: signal(0) } },
         {
           provide: AuthService,
           useValue: { session: signal({ profile: 'guest' }), signedIn: signal(false) },

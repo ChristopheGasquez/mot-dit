@@ -13,6 +13,7 @@ import { GameService } from '../../core/services/game.service';
 import { LanguageService } from '../../core/services/language.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { Home } from './home';
+import { SyncService } from '../../core/services/sync.service';
 
 const LOGIN_URL = 'https://admin.test/auth/login?returnUrl=x';
 
@@ -74,6 +75,7 @@ describe('Home', () => {
         }),
       ],
       providers: [
+        { provide: SyncService, useValue: { pending: signal(0) } },
         {
           provide: AuthService,
           useValue: {
