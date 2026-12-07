@@ -77,16 +77,18 @@ describe('EndOfGame', () => {
   }
 
   describe('total and record', () => {
-    it('shows the total of the account and a new record (CA-47)', () => {
+    it('shows the total of the account, and a record on the score (CA-47)', () => {
       signedIn.set(true);
       totals.set({ total: 21_089, record: true });
 
       const page = render();
 
-      expect(page.querySelector('.end__total span')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      expect(page.querySelector('.end__total')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
         'Total cumulé 21 089',
       );
-      expect(page.querySelector('.end__record')?.textContent?.trim()).toBe('Nouveau record');
+      expect(page.querySelector('.end__stat--score .end__record')?.textContent?.trim()).toBe(
+        'Record',
+      );
     });
 
     it('shows the total alone without a record (CA-48)', () => {
@@ -99,6 +101,16 @@ describe('EndOfGame', () => {
         '21 750',
       );
       expect(page.querySelector('.end__record')).toBeNull();
+    });
+
+    it('shows a record even before the total is known', () => {
+      signedIn.set(true);
+      totals.set({ total: null, record: true });
+
+      const page = render();
+
+      expect(page.querySelector('.end__total')).toBeNull();
+      expect(page.querySelector('.end__stat--score .end__record')).not.toBeNull();
     });
 
     it('shows nothing when neither is known, nor for a guest (CA-46)', () => {

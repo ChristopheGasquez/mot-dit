@@ -275,7 +275,7 @@ test('S29 the end window shows the total of the account and a new record (CA-47)
   const score = await winAtOnce(page);
 
   expect(await totalShown(page)).toBe(20_000 + score);
-  await expect(page.locator('.end__record')).toHaveText('Nouveau record');
+  await expect(page.locator('.end__stat--score .end__record')).toHaveText('Record');
 });
 
 test('S30 games not sent yet count in the total and the best score (CA-48)', async ({
