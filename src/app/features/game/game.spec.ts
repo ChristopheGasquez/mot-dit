@@ -45,6 +45,7 @@ describe('Game', () => {
   const show = vi.fn();
   const ask = vi.fn();
   const play = vi.fn();
+  const reconnectNeeded = signal(false);
   const vibrate = vi.fn();
   const service = {
     game,
@@ -70,6 +71,7 @@ describe('Game', () => {
     game.set(GAME);
     service.revealing.set(false);
     service.revealed.set(0);
+    reconnectNeeded.set(false);
     service.evaluations.set([]);
     service.finished.set(null);
     service.status.set('playing');
@@ -93,7 +95,11 @@ describe('Game', () => {
         { provide: SyncService, useValue: { pending: signal(0) } },
         {
           provide: AuthService,
-          useValue: { session: signal({ profile: 'guest' }), signedIn: signal(false) },
+          useValue: {
+            session: signal({ profile: 'guest' }),
+            signedIn: signal(false),
+            reconnectNeeded,
+          },
         },
         { provide: ConnectivityService, useValue: { online: signal(true) } },
       ],
@@ -175,6 +181,15 @@ describe('Game', () => {
       expect(play).toHaveBeenCalledWith('refused');
       expect(vibrate).toHaveBeenCalledWith([30, 60, 30]);
     });
+  });
+
+  it('shows the banner of an expired session above the grid (CA-80)', () => {
+    reconnectNeeded.set(true);
+
+    const banner = render().querySelector('app-session-banner');
+
+    expect(banner?.textContent).toContain('Votre session a expiré.');
+    expect(banner?.nextElementSibling?.classList).toContain('game__board');
   });
 
   it('turns the sound off from the header, as the setting (CA-101)', () => {

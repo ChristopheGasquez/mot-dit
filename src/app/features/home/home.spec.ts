@@ -238,15 +238,15 @@ describe('Home', () => {
     expect(page.querySelector('a.home__account')).toBeNull();
   });
 
-  it('asks to sign in again once the session has expired', () => {
+  it('shows the banner of an expired session (CA-80)', () => {
     signIn();
     reconnectNeeded.set(true);
 
     const page = render();
 
-    expect(page.textContent).toContain('Votre session a expiré.');
-    expect(page.querySelector('a.home__account')?.getAttribute('href')).toBe(LOGIN_URL);
-    expect(page.querySelector('a.home__account')?.textContent?.trim()).toBe('Se reconnecter');
+    expect(page.querySelector('app-session-banner')?.textContent).toContain(
+      'Votre session a expiré.',
+    );
   });
 
   it('shows the player tile', () => {

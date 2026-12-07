@@ -1,0 +1,12 @@
+@if (auth.reconnectNeeded()) {
+  <div class="banner">
+    <p class="banner__text">{{ 'account.sessionExpired' | transloco }}</p>
+    <!-- Offline, signing in cannot work: the link stays, disabled -->
+    <a
+      class="banner__action"
+      [attr.href]="online() ? auth.loginUrl : null"
+      [attr.aria-disabled]="!online() || null"
+      >{{ 'account.reconnect' | transloco }}</a
+    >
+  </div>
+}

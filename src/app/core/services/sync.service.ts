@@ -65,7 +65,8 @@ export class SyncService {
     )
       .pipe(takeUntilDestroyed())
       .subscribe(() => {
-        if (this.#auth.verified()) {
+        // An expired session is checked first: it may have been renewed elsewhere meanwhile
+        if (this.#auth.verified() && !this.#auth.sessionExpired()) {
           this.push();
         } else if (this.#auth.signedIn()) {
           this.#auth.checkSession();
