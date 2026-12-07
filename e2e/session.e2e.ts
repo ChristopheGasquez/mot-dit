@@ -6,8 +6,13 @@ import { expect, seedStorage, storedKeys, storedSession, test } from './fixtures
 test('S1 guest with an account that has access: signed in at startup', async ({ page, api }) => {
   await page.goto('/');
 
-  await expect.poll(() => storedSession(page)).toEqual({ profile: 'user:u1', name: 'Player u1' });
-  expect(api.calls).toEqual(['GET /auth/me']);
+  await expect
+    .poll(() => storedSession(page))
+    .toMatchObject({ profile: 'user:u1', name: 'Player u1' });
+  // Then the account is downloaded (MD-314)
+  await expect
+    .poll(() => api.calls)
+    .toEqual(['GET /auth/me', 'GET /motdit/sync', 'GET /motdit/stats', 'GET /motdit/stats']);
 });
 
 test('S2 guest signed out on linked-me: stays a guest', async ({ page, api }) => {
@@ -24,8 +29,10 @@ test('S3 expired access token: one refresh, /auth/me replayed', async ({ page, a
 
   await page.goto('/');
 
-  await expect.poll(() => storedSession(page)).toEqual({ profile: 'user:u1', name: 'Player u1' });
-  expect(api.calls).toEqual(['GET /auth/me', 'POST /auth/refresh', 'GET /auth/me']);
+  await expect
+    .poll(() => storedSession(page))
+    .toMatchObject({ profile: 'user:u1', name: 'Player u1' });
+  expect(api.calls.slice(0, 3)).toEqual(['GET /auth/me', 'POST /auth/refresh', 'GET /auth/me']);
 });
 
 test('S4 signed in, refresh token rejected: the profile and its data stay', async ({
@@ -93,8 +100,14 @@ test('S7 another account on linked-me: the previous account leaves the device', 
 
   await page.goto('/');
 
-  await expect.poll(() => storedSession(page)).toEqual({ profile: 'user:B', name: 'Player B' });
-  expect(await storedKeys(page)).toEqual(['motdit:onboarded', 'motdit:session']);
+  await expect
+    .poll(() => storedSession(page))
+    .toMatchObject({ profile: 'user:B', name: 'Player B' });
+  expect((await storedKeys(page)).filter((key) => key.startsWith('motdit:user:A:'))).toEqual([]);
+  // B starts from scratch: a full sync, A's serverTime forgotten
+  await expect
+    .poll(() => api.requests.filter(({ path }) => path === '/motdit/sync'))
+    .toEqual([{ method: 'GET', path: '/motdit/sync', body: null }]);
 });
 
 test('S8 startup never waits for the session check', async ({ page, api }) => {
@@ -135,7 +148,10 @@ test('S10 sign out: the API first, then the device forgets the account', async (
     .click();
 
   await expect(page.getByRole('link', { name: 'Se connecter' }).first()).toBeVisible();
-  expect(api.calls).toEqual(['GET /auth/me', 'POST /auth/logout']);
+  expect(api.calls.filter((call) => call.includes('/auth/'))).toEqual([
+    'GET /auth/me',
+    'POST /auth/logout',
+  ]);
   expect(await storedSession(page)).toEqual({ profile: 'guest' });
   expect(await storedKeys(page)).toEqual(['motdit:onboarded', 'motdit:session']);
 });

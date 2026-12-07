@@ -44,7 +44,7 @@ test('S14 guest games join the account on Yes (CA-73, CA-74)', async ({ page, ap
   await expect
     .poll(async () => (await storedKeys(page)).filter((key) => key.startsWith('motdit:guest:')))
     .toEqual([]);
-  expect(await storedSession(page)).toEqual({ profile: 'user:u1', name: 'Player u1' });
+  expect(await storedSession(page)).toMatchObject({ profile: 'user:u1', name: 'Player u1' });
 });
 
 test('S15 guest games stay on the device on No (CA-75)', async ({ page, api }) => {
@@ -64,7 +64,9 @@ test('S15 guest games stay on the device on No (CA-75)', async ({ page, api }) =
 test('S16 nothing to attach without guest games (CA-76)', async ({ page }) => {
   await page.goto('/');
 
-  await expect.poll(() => storedSession(page)).toEqual({ profile: 'user:u1', name: 'Player u1' });
+  await expect
+    .poll(() => storedSession(page))
+    .toMatchObject({ profile: 'user:u1', name: 'Player u1' });
   await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -85,7 +87,9 @@ test('S17 the game a guest is playing goes on with the account (CA-137)', async 
   await page.goto('/');
 
   await expect(page).toHaveURL(/\/game$/);
-  await expect.poll(() => storedSession(page)).toEqual({ profile: 'user:u1', name: 'Player u1' });
+  await expect
+    .poll(() => storedSession(page))
+    .toMatchObject({ profile: 'user:u1', name: 'Player u1' });
   await page.getByRole('button', { name: 'T', exact: true }).click();
 
   await expect

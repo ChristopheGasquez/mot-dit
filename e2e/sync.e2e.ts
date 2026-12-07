@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { SERVER_TIME } from './fake-api';
+import { expect, storedKeys, storedSession, test } from './fixtures';
 
 const SYNC_ICON = 'Données en attente de synchronisation';
 
@@ -65,4 +66,53 @@ test('S19 a game refused by the server leaves the queue and stays on the device 
   await expect.poll(() => stored(page, 'motdit:user:u1:queue')).toEqual([]);
   await expect(page.getByRole('img', { name: SYNC_ICON })).toHaveCount(0);
   expect(await stored(page, 'motdit:user:u1:games')).toHaveLength(1);
+});
+
+test('S20 a new device finds the account: games, played words, stats (CA-83)', async ({
+  page,
+  api,
+}) => {
+  const game = {
+    id: '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9c91',
+    lang: 'fr',
+    wordLength: 8,
+    word: 'MOUTARDE',
+    result: 'won',
+    guesses: ['MOUTARDE'],
+    firstLetterGiven: true,
+    durationSeconds: 40,
+    score: 1310,
+    scoreVersion: 1,
+    fromGuest: false,
+    playedAt: '2026-12-05T10:00:00.000Z',
+  };
+  api.account = { games: [game], played: [{ lang: 'fr', wordLength: 8, words: ['MOUTARDE'] }] };
+
+  await page.goto('/');
+
+  await expect.poll(() => stored(page, 'motdit:user:u1:games')).toEqual([game]);
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('motdit:user:u1:played') ?? '{}')),
+  ).toEqual({ 'fr-8': { resetAt: null, words: ['MOUTARDE'] } });
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(JSON.parse(localStorage.getItem('motdit:user:u1:stats') ?? '{}')),
+      ),
+    )
+    .toEqual(['all-all', 'fr-8']);
+  expect(await storedKeys(page)).not.toContain('motdit:user:u1:current');
+});
+
+test('S21 the next sync asks only for what changed since the last one', async ({ page, api }) => {
+  await page.goto('/');
+  await expect.poll(() => storedSession(page)).toMatchObject({ lastServerTime: SERVER_TIME });
+
+  await page.reload();
+
+  await expect
+    .poll(() =>
+      api.requests.filter(({ path }) => path === '/motdit/sync').map(({ query }) => query),
+    )
+    .toEqual([undefined, `?since=${SERVER_TIME}`]);
 });
