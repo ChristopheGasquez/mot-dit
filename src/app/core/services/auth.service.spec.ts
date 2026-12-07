@@ -79,6 +79,21 @@ describe('AuthService', () => {
 
       expect(auth.session()).toEqual({ profile: 'user:B', name: 'Player B' });
       expect(storedSession()).toEqual({ profile: 'user:B', name: 'Player B' });
+      expect(auth.signedInAnew()).toBe(true);
+    });
+
+    it('carries the game a guest is playing over to the account (CA-137)', () => {
+      create();
+      localStorage.setItem('motdit:guest:current', '{"id":"g1"}');
+      localStorage.setItem('motdit:guest:games', '[]');
+
+      auth.checkSession();
+      http.expectOne(ME).flush(me('B'));
+
+      expect(localStorage.getItem('motdit:user:B:current')).toBe('{"id":"g1"}');
+      expect(localStorage.getItem('motdit:guest:current')).toBeNull();
+      // The guest games wait for the player's answer
+      expect(localStorage.getItem('motdit:guest:games')).toBe('[]');
     });
 
     it('updates the name of the same account and keeps its data', () => {
@@ -94,6 +109,7 @@ describe('AuthService', () => {
         lastServerTime: '2026-12-01T00:00:00Z',
       });
       expect(localStorage.getItem('motdit:user:A:games')).toBe('[]');
+      expect(auth.signedInAnew()).toBe(false);
     });
 
     it('removes the data of the previous account on an account switch', () => {
@@ -105,6 +121,7 @@ describe('AuthService', () => {
 
       expect(auth.session()).toEqual({ profile: 'user:B', name: 'Player B' });
       expect(localStorage.getItem('motdit:user:A:queue')).toBeNull();
+      expect(auth.signedInAnew()).toBe(true);
     });
 
     it('keeps a guest as a guest when the account has no access', () => {
@@ -117,6 +134,7 @@ describe('AuthService', () => {
       expect(auth.session()).toEqual({ profile: 'guest' });
       expect(auth.accessDenied()).toBe(true);
       expect(localStorage.getItem('motdit:guest:games')).toBe('[]');
+      expect(auth.signedInAnew()).toBe(false);
     });
 
     it('turns a signed-in player into a guest when the account lost its access', () => {

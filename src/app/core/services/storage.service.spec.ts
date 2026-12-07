@@ -173,6 +173,17 @@ describe('StorageService', () => {
       expect(storage.current('guest')).toBeNull();
     });
 
+    it('moves the game being played to another profile (CA-137)', () => {
+      storage.moveCurrent('guest', 'user:1');
+      expect(storage.current('user:1')).toBeNull();
+
+      storage.saveCurrent('guest', GAME);
+      storage.moveCurrent('guest', 'user:1');
+
+      expect(storage.current('user:1')).toEqual(GAME);
+      expect(storage.current('guest')).toBeNull();
+    });
+
     it('reads a corrupted game as none', () => {
       localStorage.setItem('motdit:guest:current', '{not json');
 

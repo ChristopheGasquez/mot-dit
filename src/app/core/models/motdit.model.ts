@@ -54,6 +54,13 @@ export interface FinishedGame {
   playedAt: string; // ISO 8601, UTC
 }
 
+/** Answer of POST /motdit/games: every game sent is in one of the lists. */
+export interface PostGamesResponse {
+  accepted: string[];
+  duplicates: string[];
+  rejected: { id: string | null; code: string; params?: object }[];
+}
+
 export type Combo = `${Lang}-${WordLength}`;
 
 /** Words played since the last reset, per language and length. */

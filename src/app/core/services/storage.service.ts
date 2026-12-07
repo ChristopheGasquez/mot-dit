@@ -44,6 +44,15 @@ export class StorageService {
     this.#write(`motdit:${profile}:current`, game);
   }
 
+  /** A game being played follows the player who signs in (CA-137). */
+  moveCurrent(from: Profile, to: Profile): void {
+    const game = this.current(from);
+    if (game) {
+      this.saveCurrent(to, game);
+      this.removeCurrent(from);
+    }
+  }
+
   removeCurrent(profile: Profile): void {
     try {
       localStorage.removeItem(`motdit:${profile}:current`);

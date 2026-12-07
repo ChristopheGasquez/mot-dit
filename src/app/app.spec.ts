@@ -5,6 +5,7 @@ import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs/operators';
 
 import { App } from './app';
+import { AttachService } from './core/services/attach.service';
 import { AuthService } from './core/services/auth.service';
 import { ToastService } from './core/services/toast.service';
 import { appConfig } from './app.config';
@@ -42,6 +43,24 @@ describe('App', () => {
     TestBed.tick();
 
     expect(show.mock.calls).toEqual([['account.accessDenied']]);
+  });
+
+  it('offers to attach the guest games at each new sign-in (CA-73)', () => {
+    const offer = vi
+      .spyOn(TestBed.inject(AttachService), 'offer')
+      .mockImplementation(() => undefined);
+    const auth = TestBed.inject(AuthService);
+    TestBed.createComponent(App);
+    TestBed.tick();
+    expect(offer).not.toHaveBeenCalled();
+
+    for (let signIn = 0; signIn < 2; signIn++) {
+      auth.signedInAnew.set(true);
+      TestBed.tick();
+    }
+
+    expect(offer).toHaveBeenCalledTimes(2);
+    expect(auth.signedInAnew()).toBe(false);
   });
 
   it('leaves the service worker off outside production builds', () => {
