@@ -52,7 +52,7 @@ export class SyncService {
     // Whose queue counts follows the profile of the device
     effect(() => {
       this.#auth.session();
-      untracked(() => this.#count());
+      untracked(() => this.count());
     });
     // Startup, sign-in, sign-in again after an expired session
     effect(() => {
@@ -82,7 +82,7 @@ export class SyncService {
       return;
     }
     this.#storage.saveQueue(profile, [...this.#storage.queue(profile), item]);
-    this.#count();
+    this.count();
     this.push();
   }
 
@@ -218,7 +218,7 @@ export class SyncService {
         profile,
         this.#storage.queue(profile).filter((item) => !done(item)),
       );
-      this.#count();
+      this.count();
     }
   }
 
@@ -237,7 +237,8 @@ export class SyncService {
     this.#retry = setTimeout(() => this.push(), delay);
   }
 
-  #count(): void {
+  /** Counts the queue again, after it was changed outside (reset). */
+  count(): void {
     const { profile } = this.#auth.session();
     this.#pending.set(profile === 'guest' ? 0 : this.#storage.queue(profile).length);
   }

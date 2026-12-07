@@ -136,6 +136,20 @@ describe('StorageService', () => {
     );
   });
 
+  it('removes the game data of a profile, its game being played and the others aside', () => {
+    for (const key of ['games', 'played', 'stats', 'queue', 'current']) {
+      localStorage.setItem(`motdit:user:1:${key}`, '[]');
+    }
+    localStorage.setItem('motdit:user:2:games', '[]');
+
+    storage.removeGameData('user:1');
+
+    expect(Object.keys(localStorage).sort()).toEqual([
+      'motdit:user:1:current',
+      'motdit:user:2:games',
+    ]);
+  });
+
   it('reads the stats it saved, per profile', () => {
     const stats = { 'all-all': { played: 3 } } as never;
     expect(storage.stats('user:1')).toEqual({});

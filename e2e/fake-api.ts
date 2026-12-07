@@ -120,6 +120,8 @@ export class FakeApi {
         }
         this.accessExpired = false;
         return [200, {}];
+      case 'DELETE /motdit/data':
+        return [200, { message: 'Game data deleted', code: 'motdit.data.deleted' }];
       case 'POST /auth/logout':
         this.user = null;
         return [201, { message: 'Logged out', code: 'auth.logout.success' }];

@@ -67,11 +67,7 @@ export class StorageService {
   }
 
   removeCurrent(profile: Profile): void {
-    try {
-      localStorage.removeItem(`motdit:${profile}:current`);
-    } catch {
-      // Blocked storage: nothing was kept
-    }
+    this.#remove(`motdit:${profile}:current`);
   }
 
   games(profile: Profile): FinishedGame[] {
@@ -115,6 +111,13 @@ export class StorageService {
   }
 
   /** Every key of a profile (current game, games, played words, queue, stats). */
+  /** Game data of a profile, the game being played aside (reset, CA-84). */
+  removeGameData(profile: Profile): void {
+    for (const key of ['games', 'played', 'stats', 'queue']) {
+      this.#remove(`motdit:${profile}:${key}`);
+    }
+  }
+
   removeProfile(profile: Profile): void {
     try {
       const prefix = `motdit:${profile}:`;
@@ -123,6 +126,14 @@ export class StorageService {
         .forEach((key) => localStorage.removeItem(key));
     } catch {
       // Storage blocked: nothing was kept on the device either
+    }
+  }
+
+  #remove(key: string): void {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Blocked storage: nothing was kept
     }
   }
 

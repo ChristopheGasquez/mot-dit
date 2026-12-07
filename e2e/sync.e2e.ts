@@ -1,7 +1,7 @@
 import { Page } from '@playwright/test';
 
 import { player, SERVER_TIME } from './fake-api';
-import { expect, storedKeys, storedSession, test } from './fixtures';
+import { expect, seedStorage, storedKeys, storedSession, test } from './fixtures';
 
 const SYNC_ICON = 'Données en attente de synchronisation';
 
@@ -161,4 +161,81 @@ test('S23 signed out from another linked-me app: the banner, the data kept (CA-1
   await expect(page.locator('app-session-banner')).toContainText('Votre session a expiré.');
   expect(await storedSession(page)).toMatchObject({ profile: 'user:u1' });
   expect(await storedKeys(page)).toContain('motdit:user:u1:games');
+});
+
+/** A signed-in player with games, played words, stats, 2 games the API refuses and a game being played. */
+async function seedAccount(page: Page): Promise<void> {
+  await seedStorage(page, {
+    'motdit:session': { profile: 'user:u1', name: 'Player u1' },
+    'motdit:user:u1:games': [],
+    'motdit:user:u1:played': {},
+    'motdit:user:u1:stats': {},
+    'motdit:user:u1:queue': [
+      '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9cc1',
+      '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9cc2',
+    ].map((id) => ({ kind: 'game', game: { id } })),
+    'motdit:user:u1:current': {
+      id: '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9cc3',
+      lang: 'fr',
+      wordLength: 8,
+      word: 'MOUTARDE',
+      firstLetterGiven: true,
+      guesses: [],
+      input: 'MOU',
+      elapsedMs: 5000,
+    },
+  });
+}
+
+async function resetFromSettings(page: Page): Promise<void> {
+  await page.goto('/game/settings');
+  await page
+    .getByRole('dialog', { name: 'Paramètres' })
+    .getByRole('button', { name: 'Réinitialiser statistiques et historique' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Réinitialiser statistiques et historique ?' })
+    .getByRole('button', { name: 'Continuer' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Action définitive' })
+    .getByRole('button', { name: 'Tout effacer' })
+    .click();
+}
+
+function accountKeys(page: Page): Promise<string[]> {
+  return storedKeys(page).then((keys) =>
+    keys.filter((key) => key.startsWith('motdit:user:u1:')).sort(),
+  );
+}
+
+test('S27 a reset erases the game data once the API agrees, the game being played aside (CA-84)', async ({
+  page,
+  api,
+}) => {
+  await seedAccount(page);
+  api.fail('POST', '/motdit/games', 500);
+
+  await resetFromSettings(page);
+
+  await expect.poll(() => accountKeys(page)).toEqual(['motdit:user:u1:current']);
+  expect(api.calls).toContain('DELETE /motdit/data');
+  await expect(page.getByRole('img', { name: SYNC_ICON })).toHaveCount(0);
+});
+
+test('S28 a reset the API refuses erases nothing and says so (CA-85)', async ({ page, api }) => {
+  await seedAccount(page);
+  api.fail('POST', '/motdit/games', 500);
+  api.fail('DELETE', '/motdit/data', 500);
+
+  await resetFromSettings(page);
+
+  await expect(page.locator('.toast')).toHaveText("La réinitialisation n'a pas abouti. Réessayez.");
+  expect(await accountKeys(page)).toEqual([
+    'motdit:user:u1:current',
+    'motdit:user:u1:games',
+    'motdit:user:u1:played',
+    'motdit:user:u1:queue',
+    'motdit:user:u1:stats',
+  ]);
 });
