@@ -8,6 +8,12 @@
   color: var(--mdt-color-ink-soft);
 }
 
+.confirm__note {
+  margin: 0;
+  color: var(--mdt-color-ink);
+  font-weight: 700;
+}
+
 .confirm__actions {
   display: flex;
   flex-direction: column;

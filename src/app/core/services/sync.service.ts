@@ -45,6 +45,8 @@ export class SyncService {
   #again = false;
   #failures = 0;
   #retry?: ReturnType<typeof setTimeout>;
+  // The run in progress, or the last one: never rejects, #run catches its errors
+  #current: Promise<void> = Promise.resolve();
 
   constructor() {
     // Whose queue counts follows the profile of the device
@@ -84,6 +86,12 @@ export class SyncService {
     this.push();
   }
 
+  /** Sends the queue now and waits for the attempt; never fails (sign-out, CA-81). */
+  flush(): Promise<void> {
+    this.push();
+    return this.#current;
+  }
+
   /** One run at a time; calls during a run start a single one at its end. */
   push(): void {
     const { profile } = this.#auth.session();
@@ -97,7 +105,7 @@ export class SyncService {
     }
     this.#running = true;
     clearTimeout(this.#retry);
-    void this.#run(profile).finally(() => {
+    this.#current = this.#run(profile).finally(() => {
       this.#running = false;
       if (this.#again) {
         this.#again = false;

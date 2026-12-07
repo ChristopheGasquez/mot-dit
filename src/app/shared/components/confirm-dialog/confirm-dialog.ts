@@ -6,6 +6,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 export interface ConfirmData {
   key: string;
   params?: Record<string, unknown>;
+  /** A warning under the text, e.g. games that would be lost. */
+  note?: { key: string; params?: Record<string, unknown> };
 }
 
 @Component({

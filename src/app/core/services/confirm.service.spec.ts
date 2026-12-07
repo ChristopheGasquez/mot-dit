@@ -41,6 +41,23 @@ describe('ConfirmService', () => {
     expect(cancel.textContent?.trim()).toBe('Continuer la partie');
   });
 
+  it('shows a note under the text only when given', () => {
+    ask();
+    expect(document.querySelector('.confirm__note')).toBeNull();
+
+    service
+      .ask('confirm.signOut', undefined, {
+        key: 'confirm.signOut.unsynced_other',
+        params: { count: 2 },
+      })
+      .subscribe();
+    TestBed.tick();
+
+    expect(document.querySelector('.confirm__note')?.textContent?.trim()).toBe(
+      '2 parties non synchronisées seront perdues.',
+    );
+  });
+
   it('picks the singular or plural title from a count', () => {
     for (const [count, title] of [
       [1, 'Rattacher votre partie à votre compte ?'],

@@ -246,3 +246,30 @@ test('S24 the account in the settings: name, profile, sign-out online only (CA-8
   await expect(settings.getByRole('link', { name: 'Se connecter' })).toBeVisible();
   expect(await storedSession(page)).toEqual({ profile: 'guest' });
 });
+
+test('S25 sign-out tries the queue first, then warns about the games lost (CA-81, CA-82)', async ({
+  page,
+  api,
+}) => {
+  const queued = ['7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9ca1', '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9ca2'];
+  await seedStorage(page, {
+    'motdit:session': { profile: 'user:u1', name: 'Player u1' },
+    'motdit:user:u1:queue': queued.map((id) => ({ kind: 'game', game: { id } })),
+  });
+  api.fail('POST', '/motdit/games', 500);
+  await page.goto('/');
+  const sends = () => api.calls.filter((call) => call === 'POST /motdit/games').length;
+  await expect.poll(sends).toBe(1);
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+
+  const confirm = page.getByRole('dialog', { name: 'Se déconnecter ?' });
+  await expect(confirm).toContainText('2 parties non synchronisées seront perdues.');
+  expect(sends()).toBe(2);
+
+  await confirm.getByRole('button', { name: 'Se déconnecter' }).click();
+
+  await expect.poll(() => storedSession(page)).toEqual({ profile: 'guest' });
+  expect((await storedKeys(page)).filter((key) => key.startsWith('motdit:user:u1:'))).toEqual([]);
+});

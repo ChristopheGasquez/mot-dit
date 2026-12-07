@@ -328,6 +328,73 @@ describe('SyncService', () => {
     http.expectNone((request) => request.url === SYNC);
   });
 
+  describe('flush (sign-out, CA-81)', () => {
+    it('sends at once and ends with the attempt', async () => {
+      const service = await idle();
+      online.set(false);
+      service.enqueue(USER, game('1'));
+      online.set(true);
+      const done = vi.fn();
+
+      void service.flush().then(done);
+      answerGames(['1']);
+      await settle();
+      expect(done).not.toHaveBeenCalled();
+      await answerDownload();
+
+      expect(done).toHaveBeenCalled();
+      expect(service.pending()).toBe(0);
+    });
+
+    it('waits for the send in progress', async () => {
+      const service = await idle();
+      service.enqueue(USER, game('1'));
+      const done = vi.fn();
+
+      void service.flush().then(done);
+      await settle();
+      expect(done).not.toHaveBeenCalled();
+      answerGames(['1']);
+      await answerDownload();
+      // The run asked for meanwhile
+      await answerDownload();
+
+      expect(done).toHaveBeenCalled();
+    });
+
+    it('sends now rather than at the next try, and ends even when it fails', async () => {
+      const service = await idle();
+      service.enqueue(USER, game('1'));
+      http.expectOne(GAMES).flush({}, { status: 503, statusText: 'Unavailable' });
+      await settle();
+      const done = vi.fn();
+
+      void service.flush().then(done);
+      http.expectOne(GAMES).flush({}, { status: 503, statusText: 'Unavailable' });
+      await settle();
+
+      expect(done).toHaveBeenCalled();
+      expect(service.pending()).toBe(1);
+      // The next try, 30 s later
+      await vi.advanceTimersByTimeAsync(30_000);
+      answerGames(['1']);
+      await answerDownload();
+    });
+
+    it('ends at once offline', async () => {
+      verified.set(true);
+      online.set(false);
+      const service = create([game('1')]);
+      const done = vi.fn();
+
+      void service.flush().then(done);
+      await settle();
+
+      expect(done).toHaveBeenCalled();
+      http.expectNone(GAMES);
+    });
+  });
+
   describe('download (CA-83)', () => {
     it('asks for everything the first time, then for what changed since', async () => {
       verified.set(true);
