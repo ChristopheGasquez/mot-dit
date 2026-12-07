@@ -348,6 +348,7 @@ test('G16 the player menu of a guest in a game (CA-95) @mobile', async ({ page, 
   await page.getByRole('button', { name: 'Menu du joueur' }).click();
   await expect(page.getByRole('menuitem')).toHaveText([
     'Règles',
+    'Paramètres',
     'Abandonner la partie',
     'Se connecter',
   ]);
@@ -424,6 +425,45 @@ test('G18 back closes the end window, on the game screen (CA-93)', async ({ page
 
   await expect(end).toBeHidden();
   await expect(page).toHaveURL(/\/game$/);
+});
+
+test('G19 settings: language, keyboard and first letter (CA-100, CA-106) @mobile', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Paramètres' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await page.reload();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await expect(settings).toBeVisible();
+  await settings.getByRole('button', { name: 'Français' }).click();
+
+  const fr = page.getByRole('dialog', { name: 'Paramètres' });
+  await fr.getByRole('button', { name: 'QWERTY' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(page.getByRole('group', { name: 'Clavier QWERTY' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Paramètres' }).click();
+  await fr.getByRole('switch', { name: 'Première lettre donnée' }).click();
+  await expect(fr.getByRole('switch', { name: 'Première lettre donnée' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(row(page, 0).first()).toHaveText('M');
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
+  await page.getByRole('button', { name: 'Rejouer' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(row(page, 0).first()).toHaveText('');
 });
 
 test('G2 /game without a game goes back home', async ({ page }) => {

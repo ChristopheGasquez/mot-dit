@@ -59,8 +59,13 @@ export type Combo = `${Lang}-${WordLength}`;
 /** Words played since the last reset, per language and length. */
 export type Played = Partial<Record<Combo, { resetAt: string | null; words: string[] }>>;
 
-/** Device preferences (motdit:prefs); the settings window adds the others (MD-205). */
+/** Device preferences (motdit:prefs), whoever plays; reduced motion comes with MD-506. */
 export interface Prefs {
+  uiLang: Lang;
   wordLang: Lang;
   wordLength: WordLength;
+  firstLetterGiven: boolean;
+  keyboard: 'auto' | 'azerty' | 'qwerty';
+  sound: boolean;
+  vibration: boolean;
 }

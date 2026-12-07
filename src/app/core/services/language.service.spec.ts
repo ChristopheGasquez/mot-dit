@@ -2,40 +2,38 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 
 import { LanguageService } from './language.service';
+import { SettingsService } from './settings.service';
 
 describe('LanguageService', () => {
   const setActiveLang = vi.fn();
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-    setActiveLang.mockReset();
-  });
-
-  function create(browserLanguage: string): LanguageService {
-    vi.spyOn(navigator, 'language', 'get').mockReturnValue(browserLanguage);
-    vi.spyOn(navigator, 'languages', 'get').mockReturnValue([browserLanguage]);
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-FR']);
     TestBed.configureTestingModule({
       providers: [{ provide: TranslocoService, useValue: { setActiveLang } }],
     });
-    return TestBed.inject(LanguageService);
-  }
-
-  it.each([
-    { browser: 'en-US', lang: 'en' },
-    { browser: 'fr-FR', lang: 'fr' },
-    { browser: 'de-DE', lang: 'fr' },
-  ])('follows the browser ($browser) at once', ({ browser, lang }) => {
-    const service = create(browser);
-
-    expect(service.lang()).toBe(lang);
-    expect(setActiveLang).toHaveBeenCalledWith(lang);
-    expect(document.documentElement.lang).toBe(lang);
   });
 
-  it('applies a new language', () => {
-    const service = create('fr-FR');
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setActiveLang.mockReset();
+    localStorage.clear();
+  });
 
-    service.lang.set('en');
+  it('applies the language of the texts at once', () => {
+    const service = TestBed.inject(LanguageService);
+
+    expect(service.lang()).toBe('fr');
+    expect(setActiveLang).toHaveBeenCalledWith('fr');
+    expect(document.documentElement.lang).toBe('fr');
+  });
+
+  it('follows the setting', () => {
+    TestBed.inject(LanguageService);
+
+    TestBed.inject(SettingsService).update({ uiLang: 'en' });
     TestBed.tick();
 
     expect(setActiveLang).toHaveBeenLastCalledWith('en');

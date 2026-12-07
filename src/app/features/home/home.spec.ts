@@ -64,6 +64,8 @@ describe('Home', () => {
     abandon.mockReset();
     ask.mockReset();
     localStorage.clear();
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-FR']);
     TestBed.configureTestingModule({
       imports: [
         Home,
@@ -191,10 +193,23 @@ describe('Home', () => {
     expect(navigate).toHaveBeenCalledWith(['/game']);
   });
 
-  it('opens the rules on demand', () => {
+  it('opens the rules and the settings on demand', () => {
     const page = render();
 
     expect(page.querySelector('a[aria-label="Règles"]')?.getAttribute('href')).toBe('/rules');
+    expect(page.querySelector('a[aria-label="Paramètres"]')?.getAttribute('href')).toBe(
+      '/settings',
+    );
+  });
+
+  it('starts without the first letter when the setting says so', () => {
+    start.mockReturnValue(of(undefined));
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    TestBed.inject(SettingsService).update({ firstLetterGiven: false });
+
+    button(render(), 'Jouer')?.click();
+
+    expect(start).toHaveBeenCalledWith('fr', 8, false);
   });
 
   it('invites a guest to sign in on linked-me-admin', () => {

@@ -129,9 +129,18 @@ describe('StorageService', () => {
     it('reads the preferences it saved', () => {
       expect(storage.prefs()).toEqual({});
 
-      storage.savePrefs({ wordLang: 'en', wordLength: 5 });
+      const prefs = {
+        uiLang: 'fr' as const,
+        wordLang: 'en' as const,
+        wordLength: 5 as const,
+        firstLetterGiven: true,
+        keyboard: 'auto' as const,
+        sound: true,
+        vibration: true,
+      };
+      storage.savePrefs(prefs);
 
-      expect(storage.prefs()).toEqual({ wordLang: 'en', wordLength: 5 });
+      expect(storage.prefs()).toEqual(prefs);
     });
 
     it('reads corrupted preferences as none', () => {

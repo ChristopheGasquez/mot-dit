@@ -34,15 +34,14 @@ export class Home {
   protected readonly online = inject(ConnectivityService).online;
   protected readonly playing = computed(() => this.#game.status() === 'playing');
 
-  // The first letter stays given until the settings window (MD-205)
   protected play(): void {
     if (this.playing()) {
       void this.#router.navigate(['/game']);
       return;
     }
-    const { wordLang, wordLength } = this.prefs();
+    const { wordLang, wordLength, firstLetterGiven } = this.prefs();
     this.#game
-      .start(wordLang, wordLength, true)
+      .start(wordLang, wordLength, firstLetterGiven)
       .pipe(
         switchMap(() => this.#router.navigate(['/game'])),
         takeUntilDestroyed(this.#destroyRef),

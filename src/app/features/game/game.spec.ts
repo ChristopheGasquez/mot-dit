@@ -12,6 +12,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PlayerMenu } from '../player-menu/player-menu';
 import { Game } from './game';
@@ -60,6 +61,7 @@ describe('Game', () => {
   beforeEach(() => {
     // Not implemented by jsdom, called by the grid
     Element.prototype.scrollIntoView = vi.fn();
+    localStorage.clear();
     game.set(GAME);
     service.revealing.set(false);
     service.finished.set(null);
@@ -119,10 +121,16 @@ describe('Game', () => {
     expect(page.querySelector('.grid__tile')?.textContent?.trim()).toBe('J');
   });
 
-  it('lays out the keyboard by the word language', () => {
+  it('lays out the keyboard by the word language (CA-105)', () => {
     expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier AZERTY');
 
     game.set({ ...GAME, lang: 'en' });
+    expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
+  });
+
+  it('keeps the layout chosen in the settings (CA-106)', () => {
+    TestBed.inject(SettingsService).update({ keyboard: 'qwerty' });
+
     expect(render().querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
   });
 
