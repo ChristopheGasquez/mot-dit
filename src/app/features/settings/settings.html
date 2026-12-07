@@ -119,7 +119,7 @@
   }
 </section>
 
-<!-- Data reset (MD-317) and About (MD-507) come later -->
+<!-- About (MD-507) comes later -->
 <section>
   <h3 class="settings__section">{{ 'settings.sections.account' | transloco }}</h3>
   @if (auth.signedIn()) {
@@ -137,6 +137,13 @@
       [disabled]="!online()"
       (click)="signOut.signOut()">
       {{ 'settings.signOut' | transloco }}
+    </button>
+    <button
+      type="button"
+      class="button settings__sign-in"
+      [disabled]="!online()"
+      (click)="reset.reset()">
+      {{ 'settings.reset' | transloco }}
     </button>
     @if (!online()) {
       <p class="settings__hint">{{ 'settings.needsConnection' | transloco }}</p>

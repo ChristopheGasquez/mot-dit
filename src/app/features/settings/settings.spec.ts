@@ -7,6 +7,7 @@ import fr from '../../../../public/i18n/fr.json';
 import { Session } from '../../core/models/motdit.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
+import { ResetService } from '../../core/services/reset.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { SignOutService } from '../../core/services/sign-out.service';
 import { Settings } from './settings';
@@ -20,6 +21,7 @@ describe('Settings', () => {
   const online = signal(true);
   const close = vi.fn();
   const signOut = vi.fn();
+  const reset = vi.fn();
   let fixture: ComponentFixture<Settings>;
 
   beforeEach(() => {
@@ -31,6 +33,7 @@ describe('Settings', () => {
     online.set(true);
     close.mockReset();
     signOut.mockReset();
+    reset.mockReset();
     // Not in jsdom: a device that vibrates
     Object.defineProperty(navigator, 'vibrate', { value: vi.fn(), configurable: true });
     TestBed.configureTestingModule({
@@ -49,6 +52,7 @@ describe('Settings', () => {
           useValue: { session, signedIn, loginUrl: LOGIN_URL, profileUrl: PROFILE_URL },
         },
         { provide: SignOutService, useValue: { signOut } },
+        { provide: ResetService, useValue: { reset } },
         { provide: ConnectivityService, useValue: { online } },
       ],
     });
@@ -179,12 +183,19 @@ describe('Settings', () => {
         expect(signOut).toHaveBeenCalled();
       });
 
-      it('needs a connection to sign out (CA-86)', () => {
+      it('lets them reset their data', () => {
+        control(render(), 'Réinitialiser statistiques et historique').click();
+
+        expect(reset).toHaveBeenCalled();
+      });
+
+      it('needs a connection to sign out or reset (CA-86)', () => {
         online.set(false);
 
         const page = render();
 
         expect(control(page, 'Se déconnecter').disabled).toBe(true);
+        expect(control(page, 'Réinitialiser statistiques et historique').disabled).toBe(true);
         expect(page.textContent).toContain('Nécessite une connexion');
       });
     });
