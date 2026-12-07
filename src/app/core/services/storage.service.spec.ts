@@ -117,6 +117,22 @@ describe('StorageService', () => {
     });
   });
 
+  describe('preferences', () => {
+    it('reads the preferences it saved', () => {
+      expect(storage.prefs()).toEqual({});
+
+      storage.savePrefs({ wordLang: 'en', wordLength: 5 });
+
+      expect(storage.prefs()).toEqual({ wordLang: 'en', wordLength: 5 });
+    });
+
+    it('reads corrupted preferences as none', () => {
+      localStorage.setItem('motdit:prefs', '{not json');
+
+      expect(storage.prefs()).toEqual({});
+    });
+  });
+
   describe('game being played', () => {
     const GAME = {
       id: 'g1',

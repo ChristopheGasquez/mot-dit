@@ -182,6 +182,13 @@ export class GameService {
     this.#finish({ ...game, elapsedMs: this.elapsedMs() }, 'abandoned');
   }
 
+  /** A game without any guess is dropped: it does not count, its word stays free (CA-34). */
+  cancel(): void {
+    this.#since = null;
+    this.#game.set(null);
+    this.#storage.removeCurrent(this.#profile());
+  }
+
   /** Displayed time: counted only while the game shows and goes on (CA-40, CA-41). */
   elapsedMs(): number {
     const counted = this.#game()?.elapsedMs ?? 0;

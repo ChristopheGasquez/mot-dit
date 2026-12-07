@@ -280,6 +280,61 @@ test('G12 a wide screen: the game stands in a centered 520 px column (CA-122)', 
   expect(column?.x).toBe((1280 - 520) / 2);
 });
 
+test('G13 the language and length chosen are played, and remembered (CA-55, CA-56)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: '8 lettres' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('button', { name: '5 lettres' }).click();
+  await page.getByRole('button', { name: 'Jouer' }).click();
+
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(page.locator('.game__tag')).toHaveText('EN · 5');
+  await expect(row(page, 0)).toHaveCount(5);
+
+  await page.getByRole('button', { name: 'Abandonner la partie' }).click();
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Perdu' }).getByRole('link', { name: 'Accueil' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: '5 lettres' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('G14 changing the length during a game asks first (CA-35, CA-37)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click();
+  await expect(page.getByRole('button', { name: 'Reprendre' })).toBeVisible();
+
+  const six = page.getByRole('button', { name: '6 lettres' });
+  const confirm = page.getByRole('dialog', { name: 'Changer de réglages ?' });
+  await six.click();
+  await confirm.getByRole('button', { name: 'Continuer la partie' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(six).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Reprendre' })).toBeVisible();
+
+  await six.click();
+  await confirm.getByRole('button', { name: 'Abandonner et changer' }).click();
+  await expect(six).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 

@@ -3,25 +3,19 @@
     class="home__logo"
     src="logo.svg"
     alt="Mot Dit" />
-  <button
-    type="button"
-    class="home__button"
-    (click)="play()">
-    {{ (playing() ? 'home.resume' : 'home.play') | transloco }}
-  </button>
   @if (auth.signedIn()) {
     <p>{{ 'home.greeting' | transloco: { name: auth.session().name } }}</p>
     @if (auth.reconnectNeeded()) {
       <p>{{ 'account.sessionExpired' | transloco }}</p>
       <a
-        class="home__button"
+        class="home__account"
         [href]="auth.loginUrl"
         >{{ 'account.reconnect' | transloco }}</a
       >
     }
     <button
       type="button"
-      class="home__button"
+      class="home__account"
       [disabled]="!online()"
       (click)="signOut()">
       {{ 'common.signOut' | transloco }}
@@ -30,10 +24,10 @@
       <p>{{ 'settings.needsConnection' | transloco }}</p>
     }
   } @else {
-    <p>{{ 'home.taglineGuest' | transloco }}</p>
+    <p class="home__tagline">{{ 'home.taglineGuest' | transloco }}</p>
     @if (online()) {
       <a
-        class="home__button"
+        class="home__account"
         [href]="auth.loginUrl"
         >{{ 'common.signIn' | transloco }}</a
       >
@@ -47,4 +41,53 @@
   @if (signOutFailed()) {
     <p role="alert">{{ 'account.signOutError' | transloco }}</p>
   }
+  <section class="home__choice">
+    <h2
+      id="home-word-lang"
+      class="home__label">
+      {{ 'home.wordLanguage' | transloco }}
+    </h2>
+    <div
+      class="home__options"
+      role="group"
+      aria-labelledby="home-word-lang">
+      @for (lang of langs; track lang) {
+        <button
+          type="button"
+          class="home__option"
+          [attr.aria-pressed]="prefs().wordLang === lang"
+          (click)="prefs().wordLang !== lang && choose({ wordLang: lang })">
+          {{ 'common.languages.' + lang | transloco }}
+        </button>
+      }
+    </div>
+  </section>
+  <section class="home__choice">
+    <h2
+      id="home-word-length"
+      class="home__label">
+      {{ 'home.wordLength' | transloco }}
+    </h2>
+    <div
+      class="home__options"
+      role="group"
+      aria-labelledby="home-word-length">
+      @for (length of lengths; track length) {
+        <button
+          type="button"
+          class="home__option"
+          [attr.aria-pressed]="prefs().wordLength === length"
+          [attr.aria-label]="'common.letters_other' | transloco: { count: length }"
+          (click)="prefs().wordLength !== length && choose({ wordLength: length })">
+          {{ length }}
+        </button>
+      }
+    </div>
+  </section>
+  <button
+    type="button"
+    class="button button--primary home__play"
+    (click)="play()">
+    {{ (playing() ? 'home.resume' : 'home.play') | transloco }}
+  </button>
 </main>

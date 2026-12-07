@@ -496,6 +496,19 @@ describe('GameService', () => {
       expect(saved()).toBeNull();
     });
 
+    it('is dropped without a trace when cancelled (CA-34)', () => {
+      service.start('fr', 6, true).subscribe();
+      service.resume();
+
+      service.cancel();
+
+      expect(service.game()).toBeNull();
+      expect(service.status()).toBeNull();
+      expect(saved()).toBeNull();
+      expect(TestBed.inject(StorageService).games('guest')).toEqual([]);
+      expect(TestBed.inject(StorageService).played('guest')).toEqual({});
+    });
+
     it('is removed once the game is abandoned', () => {
       service.start('fr', 6, true).subscribe();
       service.abandon();
