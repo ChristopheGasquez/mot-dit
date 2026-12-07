@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { catchError, EMPTY, map, Observable, Subscription, take, tap, timer } from 'rxjs';
 
 import { MOTDIT } from '../models/motdit.constants';
@@ -84,7 +84,35 @@ export class GameService {
 
   constructor() {
     // The game being played survives a closed app or a reload (CA-36)
-    const saved = this.#storage.current(this.#profile());
+    this.#restore(this.#profile());
+    // …and follows the profile of the device: an account that leaves takes its game along (CA-134)
+    let profile = this.#profile();
+    effect(() => {
+      const next = this.#auth.session().profile;
+      if (next !== profile) {
+        profile = next;
+        untracked(() => this.#switchTo(next));
+      }
+    });
+  }
+
+  #switchTo(profile: Profile): void {
+    const saved = this.#storage.current(profile);
+    // A guest who signs in keeps playing the same game, moved to the account (CA-137)
+    if (saved?.id === this.#game()?.id) {
+      return;
+    }
+    this.#reveal?.unsubscribe();
+    this.#revealing.set(false);
+    this.#since = null;
+    this.#finished.set(null);
+    this.#game.set(null);
+    this.#dictionary = undefined;
+    this.#restore(profile);
+  }
+
+  #restore(profile: Profile): void {
+    const saved = this.#storage.current(profile);
     if (saved) {
       this.#game.set(saved);
       // Needed for the next guesses; already on the device (service worker)

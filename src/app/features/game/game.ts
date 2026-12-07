@@ -73,6 +73,12 @@ export class Game {
     // The end window opens once the last guess has turned over
     const router = inject(Router);
     const route = inject(ActivatedRoute);
+    // The game left with its account (switch, sign-out): nothing to show here any more
+    effect(() => {
+      if (!this.service.game()) {
+        void untracked(() => router.navigate(['/']));
+      }
+    });
     effect(() => {
       if (this.service.finished() && !this.service.revealing()) {
         void untracked(() => router.navigate(['end'], { relativeTo: route }));
