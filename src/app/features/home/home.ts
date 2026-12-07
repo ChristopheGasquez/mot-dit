@@ -1,8 +1,8 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { catchError, EMPTY, filter, switchMap, tap } from 'rxjs';
+import { filter, switchMap, tap } from 'rxjs';
 
 import { Lang, Prefs, WordLength } from '../../core/models/motdit.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -10,10 +10,12 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { Toast } from '../../shared/components/toast/toast';
+import { PlayerMenu } from '../player-menu/player-menu';
 
-// The account part stays provisional until the player menu (MD-203)
+// The expired session link stays here until its banner (lot 3)
 @Component({
-  imports: [RouterLink, RouterOutlet, TranslocoPipe],
+  imports: [PlayerMenu, RouterLink, RouterOutlet, Toast, TranslocoPipe],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',
@@ -30,7 +32,6 @@ export class Home {
   protected readonly langs: Lang[] = ['fr', 'en'];
   protected readonly lengths: WordLength[] = [5, 6, 7, 8];
   protected readonly online = inject(ConnectivityService).online;
-  protected readonly signOutFailed = signal(false);
   protected readonly playing = computed(() => this.#game.status() === 'playing');
 
   // The first letter stays given until the settings window (MD-205)
@@ -68,20 +69,6 @@ export class Home {
         tap(() => {
           this.#game.abandon();
           this.#settings.update(changes);
-        }),
-        takeUntilDestroyed(this.#destroyRef),
-      )
-      .subscribe();
-  }
-
-  protected signOut(): void {
-    this.signOutFailed.set(false);
-    this.auth
-      .logout()
-      .pipe(
-        catchError(() => {
-          this.signOutFailed.set(true);
-          return EMPTY;
         }),
         takeUntilDestroyed(this.#destroyRef),
       )

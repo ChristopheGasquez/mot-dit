@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideRouter, Router } from '@angular/router';
-import { Observable, of, Subject } from 'rxjs';
+import { Observable, of } from 'rxjs';
 
 import fr from '../../../../public/i18n/fr.json';
 import { CurrentGame, GameStatus, Session } from '../../core/models/motdit.model';
@@ -222,13 +222,13 @@ describe('Home', () => {
     );
   });
 
-  it('greets a signed-in player and offers to sign out', () => {
+  it('greets a signed-in player, whose sign-out is in the player menu', () => {
     signIn();
 
     const page = render();
 
     expect(page.textContent).toContain('Bonjour Ada !');
-    expect(button(page, 'Se déconnecter')).toBeDefined();
+    expect(button(page, 'Se déconnecter')).toBeUndefined();
     expect(page.querySelector('a.home__account')).toBeNull();
   });
 
@@ -243,44 +243,7 @@ describe('Home', () => {
     expect(page.querySelector('a.home__account')?.textContent?.trim()).toBe('Se reconnecter');
   });
 
-  it('disables signing out offline', () => {
-    signIn();
-    online.set(false);
-
-    const page = render();
-
-    expect(button(page, 'Se déconnecter')?.disabled).toBe(true);
-    expect(page.textContent).toContain('Nécessite une connexion');
-  });
-
-  it('signs out', () => {
-    signIn();
-    logout.mockReturnValue(of(undefined));
-    const page = render();
-
-    button(page, 'Se déconnecter')?.click();
-    fixture.detectChanges();
-
-    expect(logout).toHaveBeenCalled();
-    expect(page.querySelector('[role="alert"]')).toBeNull();
-  });
-
-  it('tells when signing out failed, until the next try', () => {
-    signIn();
-    const failure = new Subject<void>();
-    logout.mockReturnValue(failure);
-    const page = render();
-
-    button(page, 'Se déconnecter')?.click();
-    failure.error(new Error('offline'));
-    fixture.detectChanges();
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
-      "La déconnexion n'a pas abouti. Réessayez.",
-    );
-
-    logout.mockReturnValue(of(undefined));
-    button(page, 'Se déconnecter')?.click();
-    fixture.detectChanges();
-    expect(page.querySelector('[role="alert"]')).toBeNull();
+  it('shows the player tile', () => {
+    expect(render().querySelector('app-player-menu')).not.toBeNull();
   });
 });

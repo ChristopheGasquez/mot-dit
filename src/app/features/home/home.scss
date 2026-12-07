@@ -40,7 +40,7 @@
   color: var(--mdt-color-ink-soft);
 }
 
-// Provisional account actions (player menu: MD-203)
+// Sign-in, or sign-in again once the session expired (banner: lot 3)
 .home__account {
   display: inline-flex;
   align-items: center;
@@ -97,7 +97,13 @@
   }
 }
 
-.home__play {
+// Zero-height anchor: the message floats just above Play
+.home__toast {
+  position: relative;
   align-self: stretch;
   margin-top: auto;
+}
+
+.home__play {
+  align-self: stretch;
 }

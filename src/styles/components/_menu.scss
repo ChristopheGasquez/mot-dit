@@ -1,0 +1,35 @@
+// Player menu (CDK Menu, rendered in the overlay): same surface as the windows
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: var(--mdt-space-2) 0;
+  border: 1px solid var(--mdt-color-line-strong);
+  border-radius: var(--mdt-radius-control);
+  background-color: var(--mdt-color-surface-window);
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--mdt-space-4);
+  border: none;
+  background: none;
+  color: var(--mdt-color-ink);
+  font: var(--mdt-font-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--mdt-color-surface-strong);
+    outline: none;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

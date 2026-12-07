@@ -180,8 +180,10 @@ test('G8 abandon: kept after second thoughts, then lost (CA-32, CA-33)', async (
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
   await expect(page.locator('[data-reveal]')).toHaveCount(0);
-  const abandon = page.getByRole('button', { name: 'Abandonner la partie' });
+  const menu = page.getByRole('button', { name: 'Menu du joueur' });
+  const abandon = page.getByRole('menuitem', { name: 'Abandonner la partie' });
 
+  await menu.click();
   await abandon.click();
   const confirm = page.getByRole('dialog', { name: 'Abandonner la partie ?' });
   await confirm.getByRole('button', { name: 'Continuer la partie' }).click();
@@ -189,6 +191,7 @@ test('G8 abandon: kept after second thoughts, then lost (CA-32, CA-33)', async (
   await page.keyboard.type('a');
   await expect(row(page, 1).nth(1)).toHaveText('A');
 
+  await menu.click();
   await abandon.click();
   await confirm.getByRole('button', { name: 'Abandonner', exact: true }).click();
 
@@ -296,7 +299,8 @@ test('G13 the language and length chosen are played, and remembered (CA-55, CA-5
   await expect(page.locator('.game__tag')).toHaveText('EN · 5');
   await expect(row(page, 0)).toHaveCount(5);
 
-  await page.getByRole('button', { name: 'Abandonner la partie' }).click();
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Abandonner la partie' }).click();
   await page.getByRole('button', { name: 'Abandonner', exact: true }).click();
   await page.getByRole('dialog', { name: 'Perdu' }).getByRole('link', { name: 'Accueil' }).click();
   await page.reload();
@@ -333,6 +337,28 @@ test('G14 changing the length during a game asks first (CA-35, CA-37)', async ({
   await confirm.getByRole('button', { name: 'Abandonner et changer' }).click();
   await expect(six).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+});
+
+test('G16 the player menu of a guest in a game (CA-95) @mobile', async ({ page, api }) => {
+  api.user = null;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'Règles',
+    'Abandonner la partie',
+    'Se connecter',
+  ]);
+
+  await page.getByRole('menuitem', { name: 'Règles' }).click();
+  const rules = page.getByRole('dialog', { name: 'Comment jouer' });
+  await expect(rules).toBeVisible();
+  await expect(page).toHaveURL(/\/game\/rules$/);
+  await page.keyboard.press('Escape');
+  await expect(rules).toBeHidden();
+  await expect(page).toHaveURL(/\/game$/);
 });
 
 test('G2 /game without a game goes back home', async ({ page }) => {

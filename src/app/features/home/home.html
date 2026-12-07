@@ -29,6 +29,7 @@
           fill="currentColor" />
       </svg>
     </a>
+    <app-player-menu />
   </div>
   <img
     class="home__logo"
@@ -44,16 +45,6 @@
         >{{ 'account.reconnect' | transloco }}</a
       >
     }
-    <button
-      type="button"
-      class="home__account"
-      [disabled]="!online()"
-      (click)="signOut()">
-      {{ 'common.signOut' | transloco }}
-    </button>
-    @if (!online()) {
-      <p>{{ 'settings.needsConnection' | transloco }}</p>
-    }
   } @else {
     <p class="home__tagline">{{ 'home.taglineGuest' | transloco }}</p>
     @if (online()) {
@@ -68,9 +59,6 @@
     @if (auth.accessDenied()) {
       <p role="alert">{{ 'account.accessDenied' | transloco }}</p>
     }
-  }
-  @if (signOutFailed()) {
-    <p role="alert">{{ 'account.signOutError' | transloco }}</p>
   }
   <section class="home__choice">
     <h2
@@ -115,6 +103,9 @@
       }
     </div>
   </section>
+  <div class="home__toast">
+    <app-toast />
+  </div>
   <button
     type="button"
     class="button button--primary home__play"

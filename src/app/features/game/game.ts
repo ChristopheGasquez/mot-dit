@@ -9,12 +9,13 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { GameService } from '../../core/services/game.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Toast } from '../../shared/components/toast/toast';
+import { PlayerMenu } from '../player-menu/player-menu';
 import { Grid } from './grid/grid';
 import { Keyboard, KeyboardLayout } from './keyboard/keyboard';
 import { Timer } from './timer/timer';
 
 @Component({
-  imports: [RouterLink, RouterOutlet, TranslocoPipe, Grid, Keyboard, Timer, Toast],
+  imports: [RouterLink, RouterOutlet, TranslocoPipe, Grid, Keyboard, PlayerMenu, Timer, Toast],
   selector: 'app-game',
   styleUrl: './game.scss',
   templateUrl: './game.html',

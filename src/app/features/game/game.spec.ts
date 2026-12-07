@@ -1,15 +1,19 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
 
 import fr from '../../../../public/i18n/fr.json';
 import { CurrentGame, FinishedGame, GameStatus, LetterState } from '../../core/models/motdit.model';
+import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PlayerMenu } from '../player-menu/player-menu';
 import { Game } from './game';
 
 const GAME: CurrentGame = {
@@ -75,6 +79,11 @@ describe('Game', () => {
         { provide: GameService, useValue: service },
         { provide: ToastService, useValue: { message: signal(null), show } },
         { provide: ConfirmService, useValue: { ask } },
+        {
+          provide: AuthService,
+          useValue: { session: signal({ profile: 'guest' }), signedIn: signal(false) },
+        },
+        { provide: ConnectivityService, useValue: { online: signal(true) } },
       ],
     });
   });
@@ -315,16 +324,17 @@ describe('Game', () => {
   });
 
   describe('abandon', () => {
-    function abandonButton(page: HTMLElement): HTMLButtonElement {
-      return page.querySelector('.game__abandon') as HTMLButtonElement;
+    // From the player menu, tested on its own
+    function abandonFromMenu(): void {
+      const fixture = TestBed.createComponent(Game);
+      fixture.detectChanges();
+      fixture.debugElement.query(By.directive(PlayerMenu)).componentInstance.abandon.emit();
     }
 
     it('abandons once confirmed (CA-32)', () => {
       ask.mockReturnValue(of(true));
-      const page = render();
 
-      expect(abandonButton(page).getAttribute('aria-label')).toBe('Abandonner la partie');
-      abandonButton(page).click();
+      abandonFromMenu();
 
       expect(ask).toHaveBeenCalledWith('confirm.abandon');
       expect(service.abandon).toHaveBeenCalled();
@@ -332,17 +342,10 @@ describe('Game', () => {
 
     it('goes on with the game when the player keeps it (CA-33)', () => {
       ask.mockReturnValue(of(false));
-      const page = render();
 
-      abandonButton(page).click();
+      abandonFromMenu();
 
       expect(service.abandon).not.toHaveBeenCalled();
-    });
-
-    it('cannot be abandoned once over', () => {
-      service.status.set('won');
-
-      expect(abandonButton(render()).disabled).toBe(true);
     });
   });
 });

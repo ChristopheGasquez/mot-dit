@@ -50,21 +50,3 @@
 .game__toast {
   position: relative;
 }
-
-.game__abandon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--mdt-color-muted);
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-}
