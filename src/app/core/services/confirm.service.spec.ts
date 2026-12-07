@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
@@ -78,5 +79,29 @@ describe('ConfirmService', () => {
     document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
 
     expect(answer).toHaveBeenCalledWith(false);
+  });
+
+  describe('dismiss (back, CA-93)', () => {
+    it('finds nothing to close when no confirmation is asked', () => {
+      expect(service.dismiss()).toBe(false);
+    });
+
+    it('closes the confirmation being asked, as if cancelled', () => {
+      const { answer } = ask();
+
+      expect(service.dismiss()).toBe(true);
+
+      expect(answer).toHaveBeenCalledWith(false);
+      expect(document.querySelector('app-confirm-dialog')).toBeNull();
+      expect(service.dismiss()).toBe(false);
+    });
+
+    it('lets the guard close it rather than the dialog itself', () => {
+      const open = vi.spyOn(TestBed.inject(Dialog), 'open');
+
+      ask();
+
+      expect(open.mock.calls[0][1]).toMatchObject({ closeOnNavigation: false });
+    });
   });
 });

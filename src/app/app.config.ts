@@ -6,7 +6,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withRouterConfig } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco, TranslocoConfig } from '@jsverse/transloco';
 
@@ -30,7 +30,8 @@ export const i18nConfig: Partial<TranslocoConfig> = {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    // A navigation cancelled by back (confirmGuard) puts the browser history back as it was
+    provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' })),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

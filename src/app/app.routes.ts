@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { confirmGuard } from './core/guards/confirm.guard';
 import { gameEndGuard, gameGuard } from './core/guards/game.guard';
 import { startGuard } from './core/guards/start.guard';
 import { Game } from './features/game/game';
@@ -29,6 +30,7 @@ export const routes: Routes = [
     title: 'Mot Dit',
     component: Home,
     canActivate: [startGuard],
+    canDeactivate: [confirmGuard],
     children: [
       { path: 'rules', component: RoutedDialog, data: { dialog: rules, config: rulesConfig } },
     ],
@@ -38,6 +40,7 @@ export const routes: Routes = [
     title: 'Mot Dit',
     component: Game,
     canActivate: [gameGuard],
+    canDeactivate: [confirmGuard],
     children: [
       { path: 'rules', component: RoutedDialog, data: { dialog: rules, config: rulesConfig } },
       {
