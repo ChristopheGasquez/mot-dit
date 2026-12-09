@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, firstValueFrom, fromEvent, merge } from 'rxjs';
+import { filter, firstValueFrom, fromEvent, merge, Observable, tap } from 'rxjs';
 
 import { MOTDIT } from '../models/motdit.constants';
 import {
@@ -224,6 +224,17 @@ export class SyncService {
         next: (stats) => this.#saveStats(profile, { [`${lang}-${wordLength}`]: stats }),
         error: () => undefined,
       });
+  }
+
+  /** Stats of a filter for the statistics screen, kept for offline (CA-69). */
+  stats(lang: Lang, wordLength: WordLength | 'all'): Observable<StatsResponse> {
+    const { profile } = this.#auth.session();
+    // Without a length, the server counts them all
+    const params: Record<string, string | number> =
+      wordLength === 'all' ? { lang } : { lang, wordLength };
+    return this.#http
+      .get<StatsResponse>(`${this.#config.apiUrl}/motdit/stats`, { params })
+      .pipe(tap((stats) => this.#saveStats(profile, { [`${lang}-${wordLength}`]: stats })));
   }
 
   // Read when saving, so that stats received meanwhile stay
