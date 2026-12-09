@@ -56,7 +56,7 @@ export class FakeApi {
   rejectGames = false;
   /** What GET /motdit/sync answers: the account on the server. */
   account: { games: unknown[]; played: unknown[] } = { games: [], played: [] };
-  /** Scores in every answer of GET /motdit/stats. */
+  /** Scores in every answer of GET /motdit/stats; the counts come from the account games. */
   stats: { totalScore: number; bestScore: number | null } = { totalScore: 0, bestScore: null };
   /** Requests received, preflights excepted, in order. */
   readonly requests: ApiRequest[] = [];
@@ -146,12 +146,45 @@ export class FakeApi {
           ? [200, { serverTime: SERVER_TIME, full: false, games: [], cycles: [] }]
           : [200, { serverTime: SERVER_TIME, full: true, cycles: [], ...this.account }];
       case 'GET /motdit/stats':
-        return [
-          200,
-          { filter: Object.fromEntries(query), played: this.account.games.length, ...this.stats },
-        ];
+        return [200, this.#stats(query)];
       default:
         return [404, { message: 'Not Found' }];
     }
+  }
+
+  // Counts of the account games matching the filter; streaks and times are not computed
+  #stats(query: URLSearchParams): unknown {
+    const games = (
+      this.account.games as {
+        lang: string;
+        wordLength: number;
+        result: string;
+        guesses: string[];
+      }[]
+    ).filter(
+      (game) =>
+        (!query.has('lang') || game.lang === query.get('lang')) &&
+        (!query.has('wordLength') || String(game.wordLength) === query.get('wordLength')),
+    );
+    const won = games.filter((game) => game.result === 'won');
+    const tries = [0, 0, 0, 0, 0, 0];
+    won.forEach((game) => tries[game.guesses.length - 1]++);
+    return {
+      filter: Object.fromEntries(query),
+      played: games.length,
+      won: won.length,
+      winRate: games.length ? won.length / games.length : 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      distribution: {
+        tries,
+        lost: games.filter((game) => game.result === 'lost').length,
+        abandoned: games.filter((game) => game.result === 'abandoned').length,
+      },
+      averageTimeSeconds: null,
+      bestTimeSeconds: null,
+      computedAt: SERVER_TIME,
+      ...this.stats,
+    };
   }
 }

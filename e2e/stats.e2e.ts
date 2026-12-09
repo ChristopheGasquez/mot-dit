@@ -1,3 +1,5 @@
+import { type Page } from '@playwright/test';
+
 import { expect, seedStorage, test } from './fixtures';
 
 // A single solution makes the draw deterministic
@@ -111,4 +113,114 @@ test('ST4 statistics from the end window: back to it', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/game\/end$/);
   await expect(end).toBeVisible();
+});
+
+function accountGame(id: string, word: string, result: 'won' | 'lost', playedAt: string) {
+  return {
+    ...guestGame(id, word),
+    result,
+    guesses: result === 'won' ? ['MOUTARDE', word] : Array(6).fill('MOUTARDE'),
+    score: result === 'won' ? 1260 : 0,
+    fromGuest: false,
+    playedAt,
+  };
+}
+
+/** Each figure as "label value", with plain spaces. */
+function figures(page: Page) {
+  return page
+    .locator('.stats__figure')
+    .evaluateAll((items) =>
+      items.map((item) =>
+        `${item.querySelector('dt')?.textContent?.trim()} ${item.querySelector('dd')?.textContent?.trim()}`.replace(
+          /\s/g,
+          ' ',
+        ),
+      ),
+    );
+}
+
+test('ST5 a player sees the stats of their last game; none in English (CA-62, CA-65) @mobile', async ({
+  page,
+  api,
+}) => {
+  api.account = {
+    games: [
+      accountGame(
+        '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9c91',
+        'MONTAGNE',
+        'won',
+        '2026-12-05T10:00:00.000Z',
+      ),
+      accountGame(
+        '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9c92',
+        'CAROTTES',
+        'lost',
+        '2026-12-05T11:00:00.000Z',
+      ),
+    ],
+    played: [],
+  };
+  api.stats = { totalScore: 1260, bestScore: 1260 };
+  await page.goto('/');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('motdit:user:u1:games')))
+    .toContain('CAROTTES');
+
+  await page.getByRole('link', { name: 'Statistiques' }).click();
+
+  await expect(page.locator('.stats__option[aria-pressed="true"]')).toHaveText(['Français', '8']);
+  await expect
+    .poll(() => figures(page))
+    .toEqual([
+      'parties 2',
+      'victoires 50 %',
+      'série en cours 0',
+      'meilleure série 0',
+      'temps moyen –',
+      'meilleur temps –',
+      'score total 1 260',
+      'meilleur score 1 260',
+    ]);
+  await expect(page.locator('.stats__bar--top')).toHaveText('1');
+
+  await page.getByRole('button', { name: 'English' }).click();
+
+  await expect(page.getByText('Aucune partie pour ces filtres')).toBeVisible();
+  expect(api.requests.filter(({ path }) => path === '/motdit/stats').at(-1)?.query).toBe(
+    '?lang=en&wordLength=8',
+  );
+});
+
+test('ST6 offline: the last stats received, or online only (CA-69)', async ({
+  page,
+  api,
+  context,
+}) => {
+  api.account = {
+    games: [
+      accountGame(
+        '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9c91',
+        'MONTAGNE',
+        'won',
+        '2026-12-05T10:00:00.000Z',
+      ),
+    ],
+    played: [],
+  };
+  await page.goto('/');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('motdit:user:u1:games')))
+    .toContain('MONTAGNE');
+  await page.getByRole('link', { name: 'Statistiques' }).click();
+  await expect.poll(async () => (await figures(page))[0]).toBe('parties 1');
+
+  await context.setOffline(true);
+  await page.getByRole('button', { name: '5 lettres' }).click();
+
+  await expect(page.getByText('Statistiques disponibles en ligne')).toBeVisible();
+
+  await page.getByRole('button', { name: '8 lettres' }).click();
+
+  await expect.poll(async () => (await figures(page))[0]).toBe('parties 1');
 });

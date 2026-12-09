@@ -22,7 +22,74 @@
 </header>
 <main class="stats__body">
   @if (auth.signedIn()) {
-    <!-- Filters, figures and history: MD-404, MD-405 -->
+    <div class="stats__filters">
+      <div
+        class="stats__options"
+        role="group"
+        [attr.aria-label]="'home.wordLanguage' | transloco">
+        @for (option of langs; track option) {
+          <button
+            type="button"
+            class="stats__option"
+            [attr.aria-pressed]="lang() === option"
+            (click)="lang.set(option)">
+            {{ 'common.languages.' + option | transloco }}
+          </button>
+        }
+      </div>
+      <div
+        class="stats__options"
+        role="group"
+        [attr.aria-label]="'home.wordLength' | transloco">
+        @for (option of lengths; track option) {
+          <button
+            type="button"
+            class="stats__option"
+            [attr.aria-pressed]="length() === option"
+            [attr.aria-label]="
+              option === 'all' ? null : ('common.letters_other' | transloco: { count: option })
+            "
+            (click)="length.set(option)">
+            {{ option === 'all' ? ('stats.filters.allLengths' | transloco) : option }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (stats(); as stats) {
+      @if (stats.played) {
+        <dl class="stats__figures">
+          @for (figure of figures(); track figure.label) {
+            <div class="stats__figure">
+              <dt>{{ figure.label | transloco }}</dt>
+              <dd>{{ figure.value }}</dd>
+            </div>
+          }
+        </dl>
+        <h2 class="stats__section">{{ 'stats.distributionTitle' | transloco }}</h2>
+        <ol class="stats__distribution">
+          @for (row of distribution(); track row.label) {
+            <li class="stats__row">
+              <span class="stats__tries">{{
+                row.lost ? ('stats.distributionLost' | transloco) : row.label
+              }}</span>
+              <span class="stats__track">
+                <span
+                  class="stats__bar"
+                  [class.stats__bar--top]="row.top"
+                  [style.width.%]="row.width"
+                  >{{ row.count }}</span
+                >
+              </span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="stats__empty">{{ 'stats.empty' | transloco }}</p>
+      }
+    } @else if (!loading()) {
+      <p class="stats__empty">{{ 'stats.offlineUnavailable' | transloco }}</p>
+    }
+    <!-- History: MD-405 -->
   } @else {
     <app-stats-invite (later)="back()" />
   }

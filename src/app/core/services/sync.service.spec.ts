@@ -484,6 +484,33 @@ describe('SyncService', () => {
     });
   });
 
+  describe('stats of the statistics screen (CA-69)', () => {
+    it('loads the stats of a filter, kept with the others', async () => {
+      const service = await idle();
+      storage.saveStats(USER, { 'all-all': stats('all') });
+      let received: StatsResponse | undefined;
+
+      service.stats('fr', 8).subscribe((value) => (received = value));
+      const request = http.expectOne((r) => r.url === STATS);
+      expect(request.request.params.toString()).toBe('lang=fr&wordLength=8');
+      request.flush(stats('fr-8'));
+
+      expect(received).toEqual(stats('fr-8'));
+      expect(storage.stats(USER)).toEqual({ 'all-all': stats('all'), 'fr-8': stats('fr-8') });
+    });
+
+    it('asks every length without one', async () => {
+      const service = await idle();
+
+      service.stats('en', 'all').subscribe();
+      const request = http.expectOne((r) => r.url === STATS);
+      expect(request.request.params.toString()).toBe('lang=en');
+      request.flush(stats('en-all'));
+
+      expect(storage.stats(USER)['en-all']).toEqual(stats('en-all'));
+    });
+  });
+
   describe('stats of a game starting (data model)', () => {
     it('loads the stats of its combination, kept with the others', async () => {
       const service = await idle();
