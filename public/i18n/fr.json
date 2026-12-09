@@ -47,10 +47,9 @@
   },
   "game": {
     "keyboard": {
-      "enter": "Entrée",
+      "enter": "Valider le mot",
       "a11y": {
         "label": "Clavier {{layout}}",
-        "enter": "Valider",
         "delete": "Effacer"
       }
     },

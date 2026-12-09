@@ -176,7 +176,7 @@ describe('Game', () => {
       service.submit.mockReturnValueOnce('unknownWord');
       const page = render();
 
-      key(page, 'Entrée').click();
+      key(page, 'Valider le mot').click();
 
       expect(play).toHaveBeenCalledWith('refused');
       expect(vibrate).toHaveBeenCalledWith([30, 60, 30]);
@@ -216,7 +216,7 @@ describe('Game', () => {
 
     key(page, 'A').click();
     key(page, 'Effacer').click();
-    key(page, 'Entrée').click();
+    key(page, 'Valider le mot').click();
 
     expect(service.typeLetter).toHaveBeenCalledWith('A');
     expect(service.deleteLetter).toHaveBeenCalled();
@@ -319,7 +319,7 @@ describe('Game', () => {
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
 
-    key(page, 'Entrée').click();
+    key(page, 'Valider le mot').click();
     fixture.detectChanges();
 
     expect(show).toHaveBeenCalledWith('game.messages.unknownWord');
@@ -334,7 +334,7 @@ describe('Game', () => {
     service.submit.mockReturnValue(null);
     const page = render();
 
-    key(page, 'Entrée').click();
+    key(page, 'Valider le mot').click();
 
     expect(show).not.toHaveBeenCalled();
     expect(page.querySelector('.grid__row--shake')).toBeNull();

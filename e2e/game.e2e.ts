@@ -48,7 +48,7 @@ test('G1 a game: first letter given, typing on the virtual keyboard, a guess pla
   }
   await expect(row(page, 0)).toHaveText([...'MOUTARDE']); // CA-15
 
-  await keyboard.getByRole('button', { name: 'Entrée' }).click();
+  await keyboard.getByRole('button', { name: 'Valider le mot' }).click();
   await keyboard.getByRole('button', { name: 'S', exact: true }).click(); // CA-19
   await expect(row(page, 0).first()).toHaveAttribute('data-state', 'correct');
   await expect(row(page, 0).last()).toHaveAttribute('data-state', 'absent');
@@ -154,7 +154,7 @@ test('G7 a game won: the end window, then Replay (CA-30, CA-38) @mobile', async 
   for (const letter of 'AGASINS') {
     await page.getByRole('button', { name: letter, exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Entrée' }).click();
+  await page.getByRole('button', { name: 'Valider le mot' }).click();
 
   const window = page.getByRole('dialog', { name: 'Bravo !' });
   await expect(window).toBeVisible();
@@ -235,9 +235,9 @@ test('G10 a 320 px wide screen: the 8-letter grid and the keyboard fit (CA-120)'
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const lastTile = await row(page, 0).last().boundingBox();
-  const enter = await page.getByRole('button', { name: 'Entrée' }).boundingBox();
+  const remove = await page.getByRole('button', { name: 'Effacer' }).boundingBox();
   expect((lastTile?.x ?? 0) + (lastTile?.width ?? 0)).toBeLessThanOrEqual(320);
-  expect((enter?.x ?? 0) + (enter?.width ?? 0)).toBeLessThanOrEqual(320);
+  expect((remove?.x ?? 0) + (remove?.width ?? 0)).toBeLessThanOrEqual(320);
 });
 
 test('G11 a short screen: the keyboard stays at the bottom, the current row in view (CA-121)', async ({

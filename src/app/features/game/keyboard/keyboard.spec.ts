@@ -47,13 +47,14 @@ describe('Keyboard', () => {
     ) as HTMLButtonElement;
   }
 
-  it('lays out AZERTY, Delete at bottom left and Enter at bottom right', () => {
+  it('lays out AZERTY, Delete at bottom right and Enter on its own row', () => {
     const keyboard = render('azerty');
 
     expect(rows(keyboard)).toEqual([
       'A Z E R T Y U I O P',
       'Q S D F G H J K L M',
-      'Effacer W X C V B N Entrée',
+      'W X C V B N Effacer',
+      'Valider le mot',
     ]);
     expect(keyboard.querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier AZERTY');
   });
@@ -64,9 +65,16 @@ describe('Keyboard', () => {
     expect(rows(keyboard)).toEqual([
       'Q W E R T Y U I O P',
       'A S D F G H J K L',
-      'Effacer Z X C V B N M Entrée',
+      'Z X C V B N M Effacer',
+      'Valider le mot',
     ]);
     expect(keyboard.querySelector('.keyboard')?.getAttribute('aria-label')).toBe('Clavier QWERTY');
+  });
+
+  it('keeps an empty slot at the left of the last letter row, where Delete used to be', () => {
+    const lastLetters = render('azerty').querySelectorAll('.keyboard__row')[2];
+
+    expect(lastLetters.firstElementChild?.classList).toContain('keyboard__spacer');
   });
 
   it('tells the keys pressed', () => {
@@ -78,7 +86,7 @@ describe('Keyboard', () => {
 
     key(keyboard, 'Z').click();
     key(keyboard, 'Effacer').click();
-    key(keyboard, 'Entrée').click();
+    key(keyboard, 'Valider le mot').click();
 
     expect(pressed).toEqual(['Z', 'delete', 'enter']);
   });
