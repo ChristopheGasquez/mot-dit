@@ -38,7 +38,17 @@ function response(values: Partial<StatsResponse> = {}): StatsResponse {
 }
 
 function game(lang: 'fr' | 'en', wordLength: 5 | 6 | 7 | 8, playedAt: string): FinishedGame {
-  return { id: playedAt, lang, wordLength, playedAt } as FinishedGame;
+  return {
+    id: playedAt,
+    lang,
+    wordLength,
+    playedAt,
+    word: 'MONTAGNE',
+    result: 'lost',
+    guesses: [],
+    durationSeconds: 60,
+    score: 0,
+  } as unknown as FinishedGame;
 }
 
 describe('Stats', () => {
@@ -51,6 +61,14 @@ describe('Stats', () => {
   const prefs = signal({ wordLang: 'fr', wordLength: 8 } as Prefs);
 
   beforeEach(() => {
+    // Not implemented by jsdom, used by the history
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
     signedIn.set(false);
     verified.set(false);
     online.set(true);
@@ -83,12 +101,14 @@ describe('Stats', () => {
         },
         { provide: ConnectivityService, useValue: { online } },
         { provide: StorageService, useValue: { games, stats: cached } },
-        { provide: SyncService, useValue: { stats: load } },
+        { provide: SyncService, useValue: { stats: load, history: vi.fn(() => NEVER) } },
         { provide: SettingsService, useValue: { prefs } },
         { provide: LanguageService, useValue: { lang: signal('fr') } },
       ],
     });
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   function create(): ComponentFixture<Stats> {
     const fixture = TestBed.createComponent(Stats);
@@ -292,6 +312,12 @@ describe('Stats', () => {
 
       expect(figures(page(await signedInPage()))[0]).toBe('parties 9');
     });
+  });
+
+  it('shows the history of the filter, below the stats', async () => {
+    const element = page(await signedInPage());
+
+    expect(element.querySelector('app-stats-history')).not.toBeNull();
   });
 
   describe('back', () => {

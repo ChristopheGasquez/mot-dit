@@ -147,25 +147,24 @@ export class FakeApi {
           : [200, { serverTime: SERVER_TIME, full: true, cycles: [], ...this.account }];
       case 'GET /motdit/stats':
         return [200, this.#stats(query)];
+      case 'GET /motdit/games':
+        return [200, this.#history(query)];
       default:
         return [404, { message: 'Not Found' }];
     }
   }
 
-  // Counts of the account games matching the filter; streaks and times are not computed
-  #stats(query: URLSearchParams): unknown {
-    const games = (
-      this.account.games as {
-        lang: string;
-        wordLength: number;
-        result: string;
-        guesses: string[];
-      }[]
-    ).filter(
+  #matching(query: URLSearchParams): AccountGame[] {
+    return (this.account.games as AccountGame[]).filter(
       (game) =>
         (!query.has('lang') || game.lang === query.get('lang')) &&
         (!query.has('wordLength') || String(game.wordLength) === query.get('wordLength')),
     );
+  }
+
+  // Counts of the account games matching the filter; streaks and times are not computed
+  #stats(query: URLSearchParams): unknown {
+    const games = this.#matching(query);
     const won = games.filter((game) => game.result === 'won');
     const tries = [0, 0, 0, 0, 0, 0];
     won.forEach((game) => tries[game.guesses.length - 1]++);
@@ -187,4 +186,30 @@ export class FakeApi {
       ...this.stats,
     };
   }
+
+  // linked-me pagination, the most recent first
+  #history(query: URLSearchParams): unknown {
+    const games = this.#matching(query).sort((a, b) => b.playedAt.localeCompare(a.playedAt));
+    const page = Number(query.get('page') ?? 1);
+    const limit = Number(query.get('limit') ?? 20);
+    return {
+      data: games.slice((page - 1) * limit, page * limit),
+      meta: {
+        page,
+        limit,
+        total: games.length,
+        totalPages: Math.ceil(games.length / limit),
+        sortBy: 'playedAt',
+        sortOrder: 'desc',
+      },
+    };
+  }
+}
+
+interface AccountGame {
+  lang: string;
+  wordLength: number;
+  result: string;
+  guesses: string[];
+  playedAt: string;
 }
