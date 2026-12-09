@@ -117,7 +117,14 @@ describe('PlayerMenu', () => {
   it('opens the menu of a guest in a game (CA-95)', () => {
     const items = openMenu(render(true));
 
-    expect(labels(items)).toEqual(['Règles', 'Paramètres', 'Abandonner la partie', 'Se connecter']);
+    expect(labels(items)).toEqual([
+      'Statistiques',
+      'Règles',
+      'Paramètres',
+      'Abandonner la partie',
+      'Se connecter',
+    ]);
+    expect(item(items, 'Statistiques').getAttribute('href')).toBe('/stats');
     expect(item(items, 'Règles').getAttribute('href')).toBe('/rules');
     expect(item(items, 'Paramètres').getAttribute('href')).toBe('/settings');
     expect(item(items, 'Se connecter').getAttribute('href')).toBe(LOGIN_URL);
@@ -129,7 +136,12 @@ describe('PlayerMenu', () => {
 
     expect(page.querySelector('.player__tile')?.textContent?.trim()).toBe('A');
     expect(page.querySelector('.player')?.getAttribute('aria-label')).toBe('Menu du joueur');
-    expect(labels(openMenu(page))).toEqual(['Règles', 'Paramètres', 'Se déconnecter']);
+    expect(labels(openMenu(page))).toEqual([
+      'Statistiques',
+      'Règles',
+      'Paramètres',
+      'Se déconnecter',
+    ]);
   });
 
   it('offers to abandon the game being played only', () => {

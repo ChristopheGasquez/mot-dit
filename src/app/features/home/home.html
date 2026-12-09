@@ -2,6 +2,23 @@
   <div class="home__bar">
     <a
       class="home__icon"
+      routerLink="/stats"
+      [attr.aria-label]="'header.a11y.stats' | transloco">
+      <svg
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        aria-hidden="true">
+        <path
+          d="M6 20v-6M12 20V4M18 20v-10"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round" />
+      </svg>
+    </a>
+    <a
+      class="home__icon"
       routerLink="rules"
       [attr.aria-label]="'header.a11y.rules' | transloco">
       <svg

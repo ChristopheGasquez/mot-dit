@@ -73,11 +73,16 @@
   </button>
 }
 
-<!-- Statistics join the menu with their screen (lot 4) -->
 <ng-template #menu>
   <div
     class="menu"
     cdkMenu>
+    <a
+      class="menu__item"
+      cdkMenuItem
+      routerLink="/stats"
+      >{{ 'playerMenu.stats' | transloco }}</a
+    >
     <a
       class="menu__item"
       cdkMenuItem

@@ -347,6 +347,7 @@ test('G16 the player menu of a guest in a game (CA-95) @mobile', async ({ page, 
 
   await page.getByRole('button', { name: 'Menu du joueur' }).click();
   await expect(page.getByRole('menuitem')).toHaveText([
+    'Statistiques',
     'Règles',
     'Paramètres',
     'Abandonner la partie',

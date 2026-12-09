@@ -1,0 +1,64 @@
+<div
+  class="invite__preview"
+  aria-hidden="true">
+  <span class="invite__bar invite__bar--short"></span>
+  <span class="invite__bar"></span>
+  <span class="invite__bar invite__bar--lit"></span>
+  <span class="invite__bar invite__bar--medium"></span>
+  <span class="invite__bar invite__bar--short"></span>
+  <span class="invite__lock">
+    <svg
+      viewBox="0 0 24 24"
+      width="28"
+      height="28">
+      <rect
+        x="5"
+        y="11"
+        width="14"
+        height="10"
+        rx="2"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2" />
+      <path
+        d="M8 11V8a4 4 0 0 1 8 0v3"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2" />
+    </svg>
+  </span>
+</div>
+<h2 class="invite__title">{{ 'statsGuest.title' | transloco }}</h2>
+<p class="invite__text">{{ 'statsGuest.text' | transloco }}</p>
+@if (pending) {
+  <p class="invite__pending">
+    <span class="invite__count">{{ pending }}</span>
+    {{
+      (pending === 1 ? 'statsGuest.pending_one' : 'statsGuest.pending_other')
+        | transloco: { count: pending }
+    }}
+  </p>
+}
+<div class="invite__actions">
+  @if (online()) {
+    <a
+      class="button button--primary"
+      [href]="auth.loginUrl"
+      >{{ 'statsGuest.signIn' | transloco }}</a
+    >
+  } @else {
+    <span
+      class="button button--primary invite__disabled"
+      role="link"
+      aria-disabled="true"
+      >{{ 'statsGuest.signIn' | transloco }}</span
+    >
+    <span class="invite__hint">{{ 'home.signInOffline' | transloco }}</span>
+  }
+  <button
+    type="button"
+    class="invite__later"
+    (click)="later.emit()">
+    {{ 'statsGuest.later' | transloco }}
+  </button>
+</div>
