@@ -508,8 +508,10 @@ test('G22 no sound before the first action, then all ready (CA-103)', async ({ p
     .toEqual([
       '/sounds/absent.wav',
       '/sounds/correct.wav',
+      '/sounds/lost.wav',
       '/sounds/present.wav',
       '/sounds/refused.wav',
+      '/sounds/won.wav',
     ]);
 });
 

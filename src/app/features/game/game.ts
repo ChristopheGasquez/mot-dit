@@ -73,6 +73,8 @@ export class Game {
     // The end window opens once the last guess has turned over
     const router = inject(Router);
     const route = inject(ActivatedRoute);
+    // A game already over when the screen opens was heard then
+    const overBefore = this.service.finished()?.id;
     // The game left with its account (switch, sign-out): nothing to show here any more
     effect(() => {
       if (!this.service.game()) {
@@ -80,7 +82,11 @@ export class Game {
       }
     });
     effect(() => {
-      if (this.service.finished() && !this.service.revealing()) {
+      const finished = this.service.finished();
+      if (finished && !this.service.revealing()) {
+        if (finished.id !== overBefore && finished.result !== 'abandoned') {
+          untracked(() => this.#sound.play(finished.result === 'won' ? 'won' : 'lost'));
+        }
         void untracked(() => router.navigate(['end'], { relativeTo: route }));
       }
     });
