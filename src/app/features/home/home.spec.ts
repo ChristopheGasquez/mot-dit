@@ -192,9 +192,10 @@ describe('Home', () => {
     expect(navigate).toHaveBeenCalledWith(['/game']);
   });
 
-  it('opens the rules and the settings on demand', () => {
+  it('opens the statistics, the rules and the settings on demand', () => {
     const page = render();
 
+    expect(page.querySelector('a[aria-label="Statistiques"]')?.getAttribute('href')).toBe('/stats');
     expect(page.querySelector('a[aria-label="Règles"]')?.getAttribute('href')).toBe('/rules');
     expect(page.querySelector('a[aria-label="Paramètres"]')?.getAttribute('href')).toBe(
       '/settings',

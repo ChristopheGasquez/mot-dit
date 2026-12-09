@@ -484,6 +484,58 @@ describe('SyncService', () => {
     });
   });
 
+  describe('stats of the statistics screen (CA-69)', () => {
+    it('loads the stats of a filter, kept with the others', async () => {
+      const service = await idle();
+      storage.saveStats(USER, { 'all-all': stats('all') });
+      let received: StatsResponse | undefined;
+
+      service.stats('fr', 8).subscribe((value) => (received = value));
+      const request = http.expectOne((r) => r.url === STATS);
+      expect(request.request.params.toString()).toBe('lang=fr&wordLength=8');
+      request.flush(stats('fr-8'));
+
+      expect(received).toEqual(stats('fr-8'));
+      expect(storage.stats(USER)).toEqual({ 'all-all': stats('all'), 'fr-8': stats('fr-8') });
+    });
+
+    it('asks every length without one', async () => {
+      const service = await idle();
+
+      service.stats('en', 'all').subscribe();
+      const request = http.expectOne((r) => r.url === STATS);
+      expect(request.request.params.toString()).toBe('lang=en');
+      request.flush(stats('en-all'));
+
+      expect(storage.stats(USER)['en-all']).toEqual(stats('en-all'));
+    });
+  });
+
+  describe('history beyond the device (CA-67)', () => {
+    it('asks a page of the filter, as large as the API allows', async () => {
+      const service = await idle();
+      const page = { data: [], meta: { page: 2, limit: 100, total: 250, totalPages: 3 } };
+      let received: unknown;
+
+      service.history('fr', 8, 2).subscribe((value) => (received = value));
+      const request = http.expectOne((r) => r.url === `${API}/motdit/games` && r.method === 'GET');
+      expect(request.request.params.toString()).toBe('lang=fr&page=2&limit=100&wordLength=8');
+      request.flush(page);
+
+      expect(received).toEqual(page);
+    });
+
+    it('asks every length without one', async () => {
+      const service = await idle();
+
+      service.history('en', 'all', 1).subscribe();
+
+      const request = http.expectOne((r) => r.url === `${API}/motdit/games` && r.method === 'GET');
+      expect(request.request.params.toString()).toBe('lang=en&page=1&limit=100');
+      request.flush({ data: [], meta: { page: 1, limit: 100, total: 0, totalPages: 0 } });
+    });
+  });
+
   describe('stats of a game starting (data model)', () => {
     it('loads the stats of its combination, kept with the others', async () => {
       const service = await idle();

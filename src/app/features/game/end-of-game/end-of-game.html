@@ -57,10 +57,17 @@
       (click)="replay()">
       {{ 'end.replay' | transloco }}
     </button>
-    <a
-      class="button"
-      routerLink="/"
-      >{{ 'end.home' | transloco }}</a
-    >
+    <div class="end__secondary">
+      <a
+        class="button"
+        routerLink="/stats"
+        >{{ 'end.stats' | transloco }}</a
+      >
+      <a
+        class="button"
+        routerLink="/"
+        >{{ 'end.home' | transloco }}</a
+      >
+    </div>
   </div>
 }

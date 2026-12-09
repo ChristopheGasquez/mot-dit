@@ -1,0 +1,42 @@
+@if (rows().length) {
+  <h2 class="history__title">{{ 'stats.historyTitle' | transloco }}</h2>
+  <ol class="history">
+    @for (row of rows(); track row.game.id) {
+      <li class="history__game">
+        <div>
+          <p class="history__word">{{ row.game.word }}</p>
+          <p class="history__meta">
+            {{
+              row.playedAt.day === 'date'
+                ? row.playedAt.date
+                : ('stats.' + row.playedAt.day | transloco)
+            }}
+            {{ row.playedAt.time }} · {{ 'common.languageShort.' + row.game.lang | transloco }} ·
+            {{ row.game.wordLength }} ·
+            {{
+              (row.game.firstLetterGiven ? 'stats.firstLetterGiven' : 'stats.firstLetterNotGiven')
+                | transloco
+            }}
+          </p>
+        </div>
+        <div class="history__result">
+          <p class="history__outcome">
+            @if (row.game.result === 'won') {
+              {{
+                (row.game.guesses.length === 1 ? 'stats.result.won_one' : 'stats.result.won_other')
+                  | transloco: { count: row.game.guesses.length }
+              }}
+            } @else {
+              {{ 'stats.result.' + row.game.result | transloco }}
+            }
+          </p>
+          <p class="history__meta">{{ row.duration }} · {{ row.score }}</p>
+        </div>
+      </li>
+    }
+  </ol>
+}
+<!-- In view: the next page of the account -->
+<div
+  #end
+  class="history__end"></div>

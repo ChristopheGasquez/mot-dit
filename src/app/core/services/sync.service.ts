@@ -1,11 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, firstValueFrom, fromEvent, merge } from 'rxjs';
+import { filter, firstValueFrom, fromEvent, merge, Observable, tap } from 'rxjs';
 
 import { MOTDIT } from '../models/motdit.constants';
 import {
   CachedStats,
+  HistoryResponse,
   Lang,
   PostGamesResponse,
   Profile,
@@ -22,6 +23,9 @@ import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
 
 type CycleReset = Extract<QueueItem, { kind: 'cycleReset' }>;
+
+// The largest page of GET /motdit/games
+const HISTORY_PAGE_SIZE = 100;
 
 // Architecture: 5 s, 30 s, 2 min, then 5 min at most
 const RETRY_DELAYS_MS = [5_000, 30_000, 120_000, 300_000];
@@ -224,6 +228,26 @@ export class SyncService {
         next: (stats) => this.#saveStats(profile, { [`${lang}-${wordLength}`]: stats }),
         error: () => undefined,
       });
+  }
+
+  /** Stats of a filter for the statistics screen, kept for offline (CA-69). */
+  stats(lang: Lang, wordLength: WordLength | 'all'): Observable<StatsResponse> {
+    const { profile } = this.#auth.session();
+    // Without a length, the server counts them all
+    const params: Record<string, string | number> =
+      wordLength === 'all' ? { lang } : { lang, wordLength };
+    return this.#http
+      .get<StatsResponse>(`${this.#config.apiUrl}/motdit/stats`, { params })
+      .pipe(tap((stats) => this.#saveStats(profile, { [`${lang}-${wordLength}`]: stats })));
+  }
+
+  /** A page of the account history, beyond the games kept on the device (CA-67). */
+  history(lang: Lang, wordLength: WordLength | 'all', page: number): Observable<HistoryResponse> {
+    const params: Record<string, string | number> = { lang, page, limit: HISTORY_PAGE_SIZE };
+    if (wordLength !== 'all') {
+      params['wordLength'] = wordLength;
+    }
+    return this.#http.get<HistoryResponse>(`${this.#config.apiUrl}/motdit/games`, { params });
   }
 
   // Read when saving, so that stats received meanwhile stay

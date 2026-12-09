@@ -94,6 +94,12 @@ export interface StatsResponse {
 /** Last stats received, by filter: 'all-all', 'fr-8'… */
 export type CachedStats = Record<string, StatsResponse>;
 
+/** Answer of GET /motdit/games: linked-me pagination, the most recent first. */
+export interface HistoryResponse {
+  data: FinishedGame[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
 /** Answer of POST /motdit/games: every game sent is in one of the lists. */
 export interface PostGamesResponse {
   accepted: string[];
