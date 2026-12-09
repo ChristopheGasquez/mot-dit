@@ -173,12 +173,13 @@ describe('EndOfGame', () => {
     expect(navigate).toHaveBeenCalledWith(['/game']);
   });
 
-  it('goes back home', () => {
-    const home = [...render().querySelectorAll('a')].find(
-      (link) => link.textContent?.trim() === 'Accueil',
-    );
+  it('goes back home, or to the statistics', () => {
+    const links = [...render().querySelectorAll('.end__secondary a')];
 
-    expect(home?.getAttribute('href')).toBe('/');
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Statistiques', '/stats'],
+      ['Accueil', '/'],
+    ]);
   });
 
   it('shows nothing without a game just over', () => {

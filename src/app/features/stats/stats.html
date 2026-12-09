@@ -1,0 +1,29 @@
+<header class="stats__header">
+  <button
+    type="button"
+    class="stats__back"
+    [attr.aria-label]="'common.back' | transloco"
+    (click)="back()">
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true">
+      <path
+        d="M15 5l-7 7 7 7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round" />
+    </svg>
+  </button>
+  <h1 class="stats__title">{{ 'stats.title' | transloco }}</h1>
+</header>
+<main class="stats__body">
+  @if (auth.signedIn()) {
+    <!-- Filters, figures and history: MD-404, MD-405 -->
+  } @else {
+    <app-stats-invite (later)="back()" />
+  }
+</main>

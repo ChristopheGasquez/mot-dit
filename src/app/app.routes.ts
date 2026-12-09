@@ -24,6 +24,8 @@ const rulesConfig = {
   autoFocus: '.rules__start',
 };
 
+const stats = () => import('./features/stats/stats').then((m) => m.Stats);
+
 const settings = () => import('./features/settings/settings').then((m) => m.Settings);
 const settingsConfig = {
   ariaLabelledBy: 'settings-title',
@@ -68,5 +70,7 @@ export const routes: Routes = [
       },
     ],
   },
+  // Lazy: the statistics screen is opened far less often than the game
+  { path: 'stats', title: 'Mot Dit', loadComponent: stats },
   { path: '**', redirectTo: '' },
 ];
