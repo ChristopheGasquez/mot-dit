@@ -61,7 +61,7 @@ describe('SoundService', () => {
 
   async function firstAction(type = 'pointerdown'): Promise<FakeAudioContext> {
     document.dispatchEvent(new Event(type));
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(6));
     // Let the decoding promises settle
     await new Promise((resolve) => setTimeout(resolve));
     return FakeAudioContext.instances[0];
@@ -84,6 +84,8 @@ describe('SoundService', () => {
       'sounds/present.wav',
       'sounds/absent.wav',
       'sounds/refused.wav',
+      'sounds/won.wav',
+      'sounds/lost.wav',
     ]);
     expect(context.gain.gain.value).toBe(0.4);
   });

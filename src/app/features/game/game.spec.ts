@@ -399,6 +399,47 @@ describe('Game', () => {
       expect(navigate.mock.calls[0][0]).toEqual(['end']);
     });
 
+    describe('sounds', () => {
+      function finish(over: FinishedGame): void {
+        vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        const fixture = TestBed.createComponent(Game);
+        fixture.detectChanges();
+        service.revealing.set(true);
+        service.finished.set(over);
+        fixture.detectChanges();
+        expect(play).not.toHaveBeenCalled();
+        service.revealing.set(false);
+        fixture.detectChanges();
+      }
+
+      it('sounds a win as the window opens', () => {
+        finish(OVER);
+
+        expect(play).toHaveBeenCalledExactlyOnceWith('won');
+      });
+
+      it('sounds a loss as the window opens', () => {
+        finish({ ...OVER, result: 'lost' });
+
+        expect(play).toHaveBeenCalledExactlyOnceWith('lost');
+      });
+
+      it('plays nothing for an abandoned game', () => {
+        finish({ ...OVER, result: 'abandoned' });
+
+        expect(play).not.toHaveBeenCalled();
+      });
+
+      it('plays nothing for a game already over when the screen opens', () => {
+        vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        service.finished.set(OVER);
+
+        render();
+
+        expect(play).not.toHaveBeenCalled();
+      });
+    });
+
     it('stays closed while the game goes on', () => {
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
