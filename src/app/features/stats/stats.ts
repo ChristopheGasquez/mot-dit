@@ -12,11 +12,12 @@ import { SettingsService } from '../../core/services/settings.service';
 import { StorageService } from '../../core/services/storage.service';
 import { SyncService } from '../../core/services/sync.service';
 import { formatDuration } from '../../core/utils/format-duration';
+import { StatsHistory } from './stats-history/stats-history';
 import { StatsInvite } from './stats-invite/stats-invite';
 
-/** Statistics of a signed-in player, an invitation for a guest (CA-60 to CA-66, CA-68, CA-69). */
+/** Statistics and history of a signed-in player, an invitation for a guest (CA-60 to CA-69). */
 @Component({
-  imports: [StatsInvite, TranslocoPipe],
+  imports: [StatsHistory, StatsInvite, TranslocoPipe],
   selector: 'app-stats',
   styleUrl: './stats.scss',
   templateUrl: './stats.html',

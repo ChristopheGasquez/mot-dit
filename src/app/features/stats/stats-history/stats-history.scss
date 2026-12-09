@@ -1,0 +1,54 @@
+// Mockup 05: the word and when on the left, the result on the right
+:host {
+  display: block;
+}
+
+.history__title {
+  margin: var(--mdt-space-5) 0 var(--mdt-space-2);
+  color: var(--mdt-color-muted);
+  font: var(--mdt-font-label);
+  letter-spacing: var(--mdt-letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history__game {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mdt-space-3);
+  padding: var(--mdt-space-3) 0;
+  border-top: 1px solid var(--mdt-color-line);
+
+  p {
+    margin: 0;
+  }
+}
+
+.history__word {
+  font: var(--mdt-font-button);
+  letter-spacing: 0.05em;
+}
+
+.history__meta {
+  color: var(--mdt-color-muted);
+  font: var(--mdt-font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.history__result {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.history__outcome {
+  font: var(--mdt-font-button);
+}
+
+.history__end {
+  height: 1px;
+}

@@ -89,7 +89,10 @@
     } @else if (!loading()) {
       <p class="stats__empty">{{ 'stats.offlineUnavailable' | transloco }}</p>
     }
-    <!-- History: MD-405 -->
+    <app-stats-history
+      [lang]="lang()"
+      [length]="length()"
+      [played]="stats()?.played" />
   } @else {
     <app-stats-invite (later)="back()" />
   }

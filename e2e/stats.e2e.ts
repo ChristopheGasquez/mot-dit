@@ -224,3 +224,86 @@ test('ST6 offline: the last stats received, or online only (CA-69)', async ({
 
   await expect.poll(async () => (await figures(page))[0]).toBe('parties 1');
 });
+
+test('ST7 every game of the account online, the last 200 offline (CA-67)', async ({
+  page,
+  api,
+  context,
+}) => {
+  const start = Date.parse('2026-12-05T10:00:00.000Z');
+  api.account = {
+    games: Array.from({ length: 250 }, (_, i) =>
+      accountGame(
+        `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+        'MONTAGNE',
+        'won',
+        new Date(start - i * 60_000).toISOString(),
+      ),
+    ),
+    played: [],
+  };
+  await page.goto('/');
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('motdit:user:u1:games') ?? '[]').length),
+    )
+    .toBe(200);
+  await page.getByRole('link', { name: 'Statistiques' }).click();
+  const games = page.locator('.history__game');
+  await expect(games).toHaveCount(200);
+
+  await page.locator('.history__end').scrollIntoViewIfNeeded();
+
+  await expect(games).toHaveCount(250);
+  expect(
+    api.requests.filter(({ path }) => path === '/motdit/games').map(({ query }) => query),
+  ).toEqual([
+    '?lang=fr&page=1&limit=100&wordLength=8',
+    '?lang=fr&page=2&limit=100&wordLength=8',
+    '?lang=fr&page=3&limit=100&wordLength=8',
+  ]);
+
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Toutes' }).click();
+
+  await expect(games).toHaveCount(200);
+});
+
+test('ST8 offline, a filter never loaded: online only, the games of the device below (CA-69)', async ({
+  page,
+  api,
+  context,
+}) => {
+  api.account = {
+    games: [
+      accountGame(
+        '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9c91',
+        'MONTAGNE',
+        'won',
+        '2026-12-05T10:00:00.000Z',
+      ),
+      {
+        ...accountGame(
+          '7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9c92',
+          'JARDIN',
+          'lost',
+          '2026-12-04T10:00:00.000Z',
+        ),
+        wordLength: 6,
+      },
+    ],
+    played: [],
+  };
+  await page.goto('/');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('motdit:user:u1:games')))
+    .toContain('JARDIN');
+  await page.getByRole('link', { name: 'Statistiques' }).click();
+  await expect(page.locator('.history__word')).toHaveText(['MONTAGNE']);
+
+  await context.setOffline(true);
+  await page.getByRole('button', { name: '6 lettres' }).click();
+
+  await expect(page.getByText('Statistiques disponibles en ligne')).toBeVisible();
+  await expect(page.locator('.history__word')).toHaveText(['JARDIN']);
+});
