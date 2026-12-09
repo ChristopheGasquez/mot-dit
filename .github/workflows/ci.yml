@@ -65,6 +65,7 @@ jobs:
           # Largest dictionary: 73 KB at gzip level 6, 88 KB at nginx's default level 1
           test "$(curl -fsS -H 'Accept-Encoding: gzip' http://localhost:8080/dict/fr-8.json | wc -c)" -lt 80000
           curl -fsSI http://localhost:8080/manifest.webmanifest | grep -qi "content-type: application/manifest+json"
+          curl -fsSI http://localhost:8080/sounds/correct.wav | grep -qi "content-type: audio/wav"
           curl -fsS http://localhost:8080/ngsw.json | grep -q '"configVersion"'
 
   # Browsers and their system packages come with the image: no apt step, whose mirrors could take
