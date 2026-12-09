@@ -3,11 +3,11 @@ import { DestroyRef, inject, Injectable } from '@angular/core';
 import { LetterState } from '../models/motdit.model';
 import { SettingsService } from './settings.service';
 
-export type SoundName = LetterState | 'refused';
+export type SoundName = LetterState | 'refused' | 'won' | 'lost';
 
-// Kenney Interface Sounds (CC0): glass_002, pluck_001, tick_004, error_004; to be replaced by
-// softer ones, same file names
-const NAMES: SoundName[] = ['correct', 'present', 'absent', 'refused'];
+// Kenney Interface Sounds (CC0): glass_002, pluck_001, tick_004, error_004, confirmation_004,
+// error_003; to be replaced by softer ones, same file names
+const NAMES: SoundName[] = ['correct', 'present', 'absent', 'refused', 'won', 'lost'];
 // The pack is loud for a word game: played softer
 const VOLUME = 0.4;
 

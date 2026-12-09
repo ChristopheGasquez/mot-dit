@@ -1,6 +1,6 @@
 {
   "name": "motdit",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -37,7 +37,7 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "1.65.2",
     "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "^5.1.2",
     "angular-eslint": "22.8.0",

@@ -252,7 +252,7 @@ async function winAtOnce(page: Page): Promise<number> {
   for (const letter of 'AGASINS') {
     await page.getByRole('button', { name: letter, exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Entrée' }).click();
+  await page.getByRole('button', { name: 'Valider le mot' }).click();
   const score = page.getByRole('dialog', { name: 'Bravo !' }).locator('.end__stat--score dd');
   // Digits only: the record badge sits in the same cell
   return Number((await score.textContent())?.replace(/\D/g, ''));

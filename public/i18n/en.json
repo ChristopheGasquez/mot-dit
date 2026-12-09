@@ -47,10 +47,9 @@
   },
   "game": {
     "keyboard": {
-      "enter": "Enter",
+      "enter": "Submit word",
       "a11y": {
         "label": "{{layout}} keyboard",
-        "enter": "Submit",
         "delete": "Delete"
       }
     },
