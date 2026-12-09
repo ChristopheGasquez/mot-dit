@@ -17,6 +17,7 @@ import { SettingsService } from '../../core/services/settings.service';
 import { SoundService } from '../../core/services/sound.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PlayerMenu } from '../player-menu/player-menu';
+import { UpdateService } from '../../core/services/update.service';
 import { Game } from './game';
 import { SyncService } from '../../core/services/sync.service';
 
@@ -46,6 +47,7 @@ describe('Game', () => {
   const ask = vi.fn();
   const play = vi.fn();
   const reconnectNeeded = signal(false);
+  const updateAvailable = signal(false);
   const vibrate = vi.fn();
   const service = {
     game,
@@ -72,6 +74,7 @@ describe('Game', () => {
     service.revealing.set(false);
     service.revealed.set(0);
     reconnectNeeded.set(false);
+    updateAvailable.set(false);
     service.evaluations.set([]);
     service.finished.set(null);
     service.status.set('playing');
@@ -86,6 +89,7 @@ describe('Game', () => {
         }),
       ],
       providers: [
+        { provide: UpdateService, useValue: { available: updateAvailable, reload: vi.fn() } },
         provideRouter([]),
         { provide: GameService, useValue: service },
         { provide: ToastService, useValue: { message: signal(null), show } },
@@ -189,7 +193,17 @@ describe('Game', () => {
     const banner = render().querySelector('app-session-banner');
 
     expect(banner?.textContent).toContain('Votre session a expiré.');
+    expect(banner?.nextElementSibling?.nextElementSibling?.classList).toContain('game__board');
+  });
+
+  it('offers a new version above the grid, the game going on (CA-125)', () => {
+    updateAvailable.set(true);
+
+    const banner = render().querySelector('app-update-banner');
+
+    expect(banner?.textContent).toContain('Nouvelle version disponible');
     expect(banner?.nextElementSibling?.classList).toContain('game__board');
+    expect(service.pause).not.toHaveBeenCalled();
   });
 
   it('turns the sound off from the header, as the setting (CA-101)', () => {

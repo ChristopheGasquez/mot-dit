@@ -13,6 +13,7 @@ import { SoundService } from '../../core/services/sound.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SessionBanner } from '../../shared/components/session-banner/session-banner';
 import { Toast } from '../../shared/components/toast/toast';
+import { UpdateBanner } from '../../shared/components/update-banner/update-banner';
 import { PlayerMenu } from '../player-menu/player-menu';
 import { Grid } from './grid/grid';
 import { Keyboard, KeyboardLayout } from './keyboard/keyboard';
@@ -33,6 +34,7 @@ const REFUSED_VIBRATION = [30, 60, 30];
     Timer,
     Toast,
     TranslocoPipe,
+    UpdateBanner,
   ],
   selector: 'app-game',
   styleUrl: './game.scss',

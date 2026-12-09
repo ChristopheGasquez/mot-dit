@@ -1,0 +1,28 @@
+// Same strip as the expired session banner
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--mdt-space-3);
+  padding: var(--mdt-space-2) var(--mdt-space-4);
+  background-color: var(--mdt-color-surface-strong);
+}
+
+.banner__text {
+  flex: 1;
+  margin: 0;
+  color: var(--mdt-color-ink);
+  font: var(--mdt-font-small);
+}
+
+.banner__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--mdt-color-accent-text);
+  font: var(--mdt-font-button);
+  white-space: nowrap;
+  cursor: pointer;
+}
