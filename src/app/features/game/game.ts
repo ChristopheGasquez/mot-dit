@@ -151,8 +151,10 @@ export class Game {
       return;
     }
     if (/^[a-z]$/i.test(event.key)) {
+      this.#release(event.target);
       this.service.typeLetter(event.key.toUpperCase());
     } else if (event.key === 'Backspace') {
+      this.#release(event.target);
       this.service.deleteLetter();
     } else if (event.key === 'Enter' && !this.#activates(event.target)) {
       // Without it, the button focused would also be clicked
@@ -164,5 +166,12 @@ export class Game {
   // Enter on a focused link or button keeps its native action (keyboard navigation)
   #activates(target: EventTarget | null): boolean {
     return target instanceof Element && !!target.closest('a, button');
+  }
+
+  // Typing means playing: Enter then plays the row, not the button clicked or tabbed to before
+  #release(target: EventTarget | null): void {
+    if (this.#activates(target)) {
+      (target as HTMLElement).blur();
+    }
   }
 }
