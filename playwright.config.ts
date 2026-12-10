@@ -27,9 +27,21 @@ export default defineConfig({
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], ...localChrome },
       grepInvert: /@mobile/,
+      testIgnore: /offline\.e2e\.ts/,
     },
     // Mobile first: the phone runs the tests tagged @mobile, desktop and tablet share one column
-    { name: 'mobile', use: { ...devices['iPhone 15'], ...localChrome }, grep: /@mobile/ },
+    {
+      name: 'mobile',
+      use: { ...devices['iPhone 15'], ...localChrome },
+      grep: /@mobile/,
+      testIgnore: /offline\.e2e\.ts/,
+    },
+    // The real service worker, real files: playing in airplane mode (CA-123)
+    {
+      name: 'offline',
+      use: { ...devices['Desktop Chrome'], ...localChrome, serviceWorkers: 'allow' },
+      testMatch: /offline\.e2e\.ts/,
+    },
   ],
   // The production build, not ng serve: build first (npm run build)
   webServer: {
