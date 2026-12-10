@@ -11,6 +11,8 @@ const endOfGame = () => import('./features/game/end-of-game/end-of-game').then((
 // Focus on Replay: Enter starts the next game
 const endOfGameConfig = {
   ariaLabelledBy: 'end-of-game-title',
+  // The word is read with the title when the window opens (CA-108)
+  ariaDescribedBy: 'end-of-game-word',
   backdropClass: 'dialog-backdrop',
   autoFocus: '.end__replay',
 };

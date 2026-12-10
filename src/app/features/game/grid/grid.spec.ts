@@ -1,6 +1,8 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 
+import en from '../../../../../public/i18n/en.json';
 import fr from '../../../../../public/i18n/fr.json';
 import { CurrentGame, LetterState } from '../../../core/models/motdit.model';
 import { Grid } from './grid';
@@ -27,8 +29,8 @@ describe('Grid', () => {
       imports: [
         Grid,
         TranslocoTestingModule.forRoot({
-          langs: { fr },
-          translocoConfig: { availableLangs: ['fr'], defaultLang: 'fr' },
+          langs: { fr, en },
+          translocoConfig: { availableLangs: ['fr', 'en'], defaultLang: 'fr' },
           preloadLangs: true,
         }),
       ],
@@ -223,6 +225,97 @@ describe('Grid', () => {
         fixture.nativeElement.querySelectorAll('.grid__row')[1],
       );
       expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    });
+  });
+
+  describe('screen reader (CA-108)', () => {
+    const PLAYED = { guesses: ['JOUEUR', 'JARRET'], input: 'J' };
+    const EVALUATIONS: LetterState[][] = [
+      ['correct', 'absent', 'absent', 'absent', 'absent', 'present'],
+      ['correct', 'correct', 'correct', 'absent', 'absent', 'absent'],
+    ];
+
+    function labels(grid: HTMLElement): (string | null)[] {
+      return [...grid.querySelectorAll('.grid__row')].map((row) => row.getAttribute('aria-label'));
+    }
+
+    function hidden(grid: HTMLElement): boolean[] {
+      return [...grid.querySelectorAll('.grid__row')].map((row) => row.hasAttribute('aria-hidden'));
+    }
+
+    it('reads each row played as one sentence, the colors included', () => {
+      const grid = render(PLAYED, EVALUATIONS);
+
+      expect(labels(grid).slice(0, 2)).toEqual([
+        'Essai 1 : J bien placée, O absente, U absente, E absente, U absente, R mal placée',
+        'Essai 2 : J bien placée, A bien placée, R bien placée, R absente, E absente, T absente',
+      ]);
+      expect(grid.querySelector('.grid__row')?.getAttribute('role')).toBe('img');
+    });
+
+    it('reads the current row letter by letter and hides the rows to come', () => {
+      const grid = render(PLAYED, EVALUATIONS);
+
+      expect(labels(grid)[2]).toBeNull();
+      expect(grid.querySelectorAll('.grid__row')[2].getAttribute('role')).toBeNull();
+      expect(hidden(grid)).toEqual([false, false, false, true, true, true]);
+    });
+
+    it('hides every row not played once the game is over', () => {
+      expect(hidden(render(PLAYED, EVALUATIONS, false))).toEqual([
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+      ]);
+    });
+
+    it('follows the language of the texts', () => {
+      const fixture = TestBed.createComponent(Grid);
+      fixture.componentRef.setInput('game', { ...GAME, ...PLAYED });
+      fixture.componentRef.setInput('evaluations', EVALUATIONS);
+      fixture.componentRef.setInput('playing', true);
+      fixture.componentRef.setInput('revealing', false);
+      fixture.componentRef.setInput('revealed', 0);
+      fixture.detectChanges();
+
+      TestBed.inject(TranslocoService).setActiveLang('en');
+      fixture.detectChanges();
+
+      expect(labels(fixture.nativeElement as HTMLElement)[0]).toBe(
+        'Try 1: J correct, O not in the word, U not in the word, E not in the word, ' +
+          'U not in the word, R in the word, wrong spot',
+      );
+    });
+
+    it('announces the guess once, when its last tile turns over, not while typing', () => {
+      const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+      const fixture = TestBed.createComponent(Grid);
+      const set = (game: Partial<CurrentGame>, revealing: boolean, revealed: number) => {
+        fixture.componentRef.setInput('game', { ...GAME, ...game });
+        fixture.componentRef.setInput('evaluations', EVALUATIONS.slice(0, game.guesses?.length));
+        fixture.componentRef.setInput('playing', true);
+        fixture.componentRef.setInput('revealing', revealing);
+        fixture.componentRef.setInput('revealed', revealed);
+        fixture.detectChanges();
+      };
+
+      set({ guesses: [], input: 'JOUEU' }, false, 0);
+      set({ guesses: ['JOUEUR'], input: 'J' }, true, 5);
+      expect(announce).not.toHaveBeenCalled();
+
+      set({ guesses: ['JOUEUR'], input: 'J' }, true, 6);
+      // A letter typed while the last tile turns over
+      set({ guesses: ['JOUEUR'], input: 'JA' }, true, 6);
+      set({ guesses: ['JOUEUR'], input: 'JA' }, false, 0);
+      set({ guesses: ['JOUEUR'], input: 'JAR' }, false, 0);
+
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenCalledWith(
+        'Essai 1 : J bien placée, O absente, U absente, E absente, U absente, R mal placée',
+      );
     });
   });
 });
