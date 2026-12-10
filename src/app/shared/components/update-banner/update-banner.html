@@ -1,0 +1,11 @@
+@if (update.available()) {
+  <div class="banner">
+    <p class="banner__text">{{ 'app.updateAvailable' | transloco }}</p>
+    <button
+      type="button"
+      class="banner__action"
+      (click)="update.reload()">
+      {{ 'app.reload' | transloco }}
+    </button>
+  </div>
+}

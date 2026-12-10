@@ -91,6 +91,27 @@
       }
     </div>
   </div>
+  <div class="settings__row">
+    <span
+      id="settings-motion"
+      class="settings__label">
+      {{ 'settings.reducedMotion' | transloco }}
+    </span>
+    <div
+      class="settings__options"
+      role="group"
+      aria-labelledby="settings-motion">
+      @for (motion of motions; track motion.value) {
+        <button
+          type="button"
+          class="settings__option"
+          [attr.aria-pressed]="prefs().reducedMotion === motion.value"
+          (click)="update({ reducedMotion: motion.value })">
+          {{ motion.label | transloco }}
+        </button>
+      }
+    </div>
+  </div>
 </section>
 
 <section>
@@ -119,7 +140,6 @@
   }
 </section>
 
-<!-- About (MD-507) comes later -->
 <section>
   <h3 class="settings__section">{{ 'settings.sections.account' | transloco }}</h3>
   @if (auth.signedIn()) {
@@ -164,3 +184,9 @@
     <p class="settings__hint">{{ 'settings.needsConnection' | transloco }}</p>
   }
 </section>
+
+<a
+  class="settings__about"
+  routerLink="../about"
+  >{{ 'settings.about' | transloco }}</a
+>

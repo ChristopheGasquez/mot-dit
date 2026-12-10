@@ -1,5 +1,6 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { Lang, Prefs } from '../../core/models/motdit.model';
@@ -11,7 +12,7 @@ import { SignOutService } from '../../core/services/sign-out.service';
 
 /** Applied at once, except the first letter, for the next game (spec). */
 @Component({
-  imports: [TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe],
   selector: 'app-settings',
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
@@ -35,6 +36,11 @@ export class Settings {
     azerty: 'settings.keyboardAzerty',
     qwerty: 'settings.keyboardQwerty',
   };
+  protected readonly motions: { value: Prefs['reducedMotion']; label: string }[] = [
+    { value: 'system', label: 'settings.system' },
+    { value: 'on', label: 'settings.yes' },
+    { value: 'off', label: 'settings.no' },
+  ];
 
   protected update(changes: Partial<Prefs>): void {
     this.#settings.update(changes);

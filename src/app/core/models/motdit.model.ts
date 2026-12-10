@@ -121,4 +121,5 @@ export interface Prefs {
   keyboard: 'auto' | 'azerty' | 'qwerty';
   sound: boolean;
   vibration: boolean;
+  reducedMotion: 'system' | 'on' | 'off';
 }

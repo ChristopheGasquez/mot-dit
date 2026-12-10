@@ -12,6 +12,7 @@ import { ConnectivityService } from '../../core/services/connectivity.service';
 import { GameService } from '../../core/services/game.service';
 import { LanguageService } from '../../core/services/language.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { UpdateService } from '../../core/services/update.service';
 import { Home } from './home';
 import { SyncService } from '../../core/services/sync.service';
 
@@ -21,6 +22,7 @@ describe('Home', () => {
   const session = signal<Session>({ profile: 'guest' });
   const signedIn = signal(false);
   const reconnectNeeded = signal(false);
+  const updateAvailable = signal(false);
   const online = signal(true);
   const logout = vi.fn();
   const start = vi.fn();
@@ -54,6 +56,7 @@ describe('Home', () => {
     session.set({ profile: 'guest' });
     signedIn.set(false);
     reconnectNeeded.set(false);
+    updateAvailable.set(false);
     online.set(true);
     logout.mockReset();
     start.mockReset();
@@ -75,6 +78,7 @@ describe('Home', () => {
         }),
       ],
       providers: [
+        { provide: UpdateService, useValue: { available: updateAvailable, reload: vi.fn() } },
         { provide: SyncService, useValue: { pending: signal(0) } },
         {
           provide: AuthService,
@@ -237,6 +241,14 @@ describe('Home', () => {
     expect(page.textContent).toContain('Bonjour Ada !');
     expect(button(page, 'Se déconnecter')).toBeUndefined();
     expect(page.querySelector('a.home__account')).toBeNull();
+  });
+
+  it('offers a new version under the header (CA-125)', () => {
+    updateAvailable.set(true);
+
+    expect(render().querySelector('app-update-banner')?.textContent).toContain(
+      'Nouvelle version disponible',
+    );
   });
 
   it('shows the banner of an expired session (CA-80)', () => {
