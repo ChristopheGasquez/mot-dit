@@ -27,7 +27,11 @@
   &:hover,
   &:focus-visible {
     background-color: var(--mdt-color-surface-strong);
-    outline: none;
+  }
+
+  // Inside the menu, which clips what goes beyond its items
+  &:focus-visible {
+    outline-offset: -2px;
   }
 
   &[aria-disabled='true'] {

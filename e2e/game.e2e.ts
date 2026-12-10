@@ -629,6 +629,41 @@ test('G27 Enter plays the row typed after a click on a header button', async ({ 
   await expect(row(page, 1)).toHaveText(['M', 'A', 'R', 'C', 'H', 'A', 'N', 'D']);
 });
 
+test('G28 the keyboard focus is visible everywhere, menu included (CA-109)', async ({ page }) => {
+  // accent-text, 2 px
+  const ring = 'solid 2px rgb(255, 123, 226)';
+  const focusRing = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement as Element);
+      return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`;
+    });
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Statistiques' })).toBeFocused();
+  expect(await focusRing()).toBe(ring);
+
+  await page.getByRole('button', { name: '7 lettres' }).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeFocused();
+  expect(await focusRing()).toBe(ring);
+
+  await page.goto('/settings');
+  await expect(page.getByRole('dialog', { name: 'Paramètres' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('switch', { name: 'Première lettre donnée' })).toBeFocused();
+  expect(await focusRing()).toBe(ring);
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Menu du joueur' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Règles' })).toBeFocused();
+  expect(await focusRing()).toBe(ring);
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 
