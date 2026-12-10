@@ -51,6 +51,14 @@ describe('About', () => {
     expect(page.querySelector('.about__note')?.textContent?.trim()).toBe(fr.about.dataNote);
   });
 
+  it('links to the full sources and licenses, in a new tab', () => {
+    const link = render().querySelector('a.about__link');
+
+    expect(link?.textContent?.trim()).toBe('Sources et licences complètes');
+    expect(link?.getAttribute('href')).toBe('/dict/ATTRIBUTION.md');
+    expect(link?.getAttribute('target')).toBe('_blank');
+  });
+
   it('closes', () => {
     const page = render();
 

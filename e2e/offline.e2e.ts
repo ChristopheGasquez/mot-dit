@@ -35,7 +35,9 @@ test('O1 opened once, the game plays in airplane mode: every language and length
   // The first visit: the service worker takes everything, nothing opened but the home screen
   await expect
     .poll(() => cached(page), { timeout: 60_000 })
-    .toEqual(expect.arrayContaining([...DICTIONARIES, ...SOUNDS, '/i18n/en.json']));
+    .toEqual(
+      expect.arrayContaining([...DICTIONARIES, ...SOUNDS, '/i18n/en.json', '/dict/ATTRIBUTION.md']),
+    );
 
   // Airplane mode: no network at all, for the page and for the service worker
   await context.setOffline(true);

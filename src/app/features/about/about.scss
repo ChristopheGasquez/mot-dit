@@ -33,6 +33,14 @@
   margin: 0;
 }
 
+.about__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mdt-color-accent-text);
+  font: var(--mdt-font-body);
+}
+
 .about__version,
 .about__note {
   margin: 0;
