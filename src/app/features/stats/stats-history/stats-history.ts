@@ -50,6 +50,7 @@ export class StatsHistory {
   readonly #filter = computed(() => ({ lang: this.lang(), length: this.length() }));
   readonly #local = computed(() => {
     const { lang, length } = this.#filter();
+    this.#sync.synced();
     return this.#storage
       .games(this.#auth.session().profile)
       .filter((game) => game.lang === lang && (length === 'all' || game.wordLength === length));

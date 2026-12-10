@@ -60,6 +60,8 @@ export class FakeApi {
   stats: { totalScore: number; bestScore: number | null } = { totalScore: 0, bestScore: null };
   /** Requests received, preflights excepted, in order. */
   readonly requests: ApiRequest[] = [];
+  // Games accepted since the last GET /motdit/sync
+  readonly #received: unknown[] = [];
   readonly #failures = new Map<string, Reply>();
   readonly #hanging = new Set<string>();
 
@@ -138,13 +140,15 @@ export class FakeApi {
                 rejected: ids.map((id) => ({ id, code: 'motdit.game.inconsistent_result' })),
               },
             ]
-          : [200, { accepted: ids, duplicates: [], rejected: [] }];
+          : this.#receive(body?.games ?? []);
       }
-      case 'GET /motdit/sync':
-        // Everything the first time, nothing new afterwards
+      case 'GET /motdit/sync': {
+        // Everything the first time, then the games received since the last sync
+        const received = this.#received.splice(0);
         return query.has('since')
-          ? [200, { serverTime: SERVER_TIME, full: false, games: [], cycles: [] }]
+          ? [200, { serverTime: SERVER_TIME, full: false, games: received, cycles: [] }]
           : [200, { serverTime: SERVER_TIME, full: true, cycles: [], ...this.account }];
+      }
       case 'GET /motdit/stats':
         return [200, this.#stats(query)];
       case 'GET /motdit/games':
@@ -152,6 +156,13 @@ export class FakeApi {
       default:
         return [404, { message: 'Not Found' }];
     }
+  }
+
+  // Accepted games join the account, as on the server
+  #receive(games: { id: string }[]): Reply {
+    this.account.games.push(...games);
+    this.#received.push(...games);
+    return [200, { accepted: games.map(({ id }) => id), duplicates: [], rejected: [] }];
   }
 
   #matching(query: URLSearchParams): AccountGame[] {
