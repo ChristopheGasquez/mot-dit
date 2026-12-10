@@ -172,7 +172,7 @@
     "signOut": "Se déconnecter",
     "reset": "Réinitialiser statistiques et historique",
     "needsConnection": "Nécessite une connexion",
-    "about": "À propos"
+    "about": "À propos · version, dictionnaires, crédits"
   },
   "about": {
     "title": "À propos",
@@ -180,6 +180,7 @@
     "dictionaries": "Dictionnaires",
     "dictionariesText": "Listes de mots générées à partir de Lexique 4 (Boris New, Christophe Pallier et al., lexique.org), de SCOWL (Kevin Atkinson) et de wordfreq (Robyn Speer). Elles sont diffusées sous licence CC BY-SA 4.0.",
     "credits": "Crédits",
+    "creditsText": "Sons : Kenney (kenney.nl), domaine public (CC0). Police : Space Grotesk (Florian Karsten), SIL Open Font License 1.1.",
     "dataNote": "Sans compte, vos parties sont gardées sur cet appareil : si le navigateur efface les données du site, celles qui ne sont pas rattachées à un compte sont perdues."
   },
   "confirm": {

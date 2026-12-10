@@ -140,7 +140,6 @@
   }
 </section>
 
-<!-- About (MD-507) comes later -->
 <section>
   <h3 class="settings__section">{{ 'settings.sections.account' | transloco }}</h3>
   @if (auth.signedIn()) {
@@ -185,3 +184,9 @@
     <p class="settings__hint">{{ 'settings.needsConnection' | transloco }}</p>
   }
 </section>
+
+<a
+  class="settings__about"
+  routerLink="../about"
+  >{{ 'settings.about' | transloco }}</a
+>

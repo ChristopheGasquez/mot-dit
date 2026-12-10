@@ -1,0 +1,41 @@
+.about__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.about__title {
+  margin: 0;
+  font: var(--mdt-font-window-title);
+}
+
+.about__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--mdt-color-ink);
+  cursor: pointer;
+}
+
+.about__label {
+  margin: 0 0 var(--mdt-space-2);
+  color: var(--mdt-color-muted);
+  font: var(--mdt-font-label);
+  letter-spacing: var(--mdt-letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.about__text {
+  margin: 0;
+}
+
+.about__version,
+.about__note {
+  margin: 0;
+  color: var(--mdt-color-muted);
+  font: var(--mdt-font-small);
+}
