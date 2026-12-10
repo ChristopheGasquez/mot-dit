@@ -126,7 +126,8 @@ describe('EndOfGame', () => {
 
     expect(page.querySelector('#end-of-game-title')?.textContent?.trim()).toBe('Bravo !');
     expect(page.querySelector('.end__word')?.textContent?.replace(/\s/g, '')).toBe('MONTAGNE');
-    expect(page.querySelector('.end__word')?.getAttribute('aria-label')).toBe(
+    // Described by it when the window opens (CA-108)
+    expect(page.querySelector('#end-of-game-word')?.getAttribute('aria-label')).toBe(
       'Le mot était MONTAGNE',
     );
     expect(stats(page)).toEqual(['essais 3/6', 'temps 02:41', 'score 1 089']);

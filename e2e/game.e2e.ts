@@ -608,6 +608,84 @@ test('G26 About from a game: the game stays behind', async ({ page }) => {
   await expect(row(page, 0)).toHaveText(['M', 'O', 'U', 'T', 'A', 'R', 'D', 'E']);
 });
 
+test('G27 Enter plays the row typed after a click on a header button', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  // Sound cut with the mouse, then the word typed on the physical keyboard
+  await page.getByRole('button', { name: 'Couper le son' }).click();
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Activer le son' })).toBeVisible();
+
+  // The virtual keys never take the focus: Enter still plays after one
+  await page.locator('.keyboard').getByRole('button', { name: 'A', exact: true }).click();
+  await page.keyboard.type('rchand');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(row(page, 1)).toHaveText(['M', 'A', 'R', 'C', 'H', 'A', 'N', 'D']);
+});
+
+test('G28 the keyboard focus is visible everywhere, menu included (CA-109)', async ({ page }) => {
+  // accent-text, 2 px
+  const ring = 'solid 2px rgb(255, 123, 226)';
+  const focusRing = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement as Element);
+      return `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`;
+    });
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Statistiques' })).toBeFocused();
+  expect(await focusRing()).toBe(ring);
+
+  await page.getByRole('button', { name: '7 lettres' }).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeFocused();
+  expect(await focusRing()).toBe(ring);
+
+  await page.goto('/settings');
+  await expect(page.getByRole('dialog', { name: 'Paramètres' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('switch', { name: 'Première lettre donnée' })).toBeFocused();
+  expect(await focusRing()).toBe(ring);
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Menu du joueur' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Règles' })).toBeFocused();
+  expect(await focusRing()).toBe(ring);
+});
+
+test('G29 a screen reader hears each guess, then the word at the end (CA-108)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cdk-live-announcer-element')).toHaveText(
+    'Essai 1 : M bien placée, O absente, U absente, T absente, A mal placée, R absente, ' +
+      'D absente, E absente',
+  );
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: /^Essai 1 :/ })).toBeVisible();
+
+  await page.keyboard.type('agasins');
+  await page.keyboard.press('Enter');
+  const end = page.getByRole('dialog', { name: 'Bravo !' });
+  await expect(end).toHaveAccessibleDescription('Le mot était MAGASINS');
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 

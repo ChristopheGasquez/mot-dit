@@ -5,6 +5,7 @@
     {{ (game.result === 'won' ? 'end.win' : 'end.lose') | transloco }}
   </h2>
   <p
+    id="end-of-game-word"
     class="end__word"
     role="img"
     [attr.data-result]="game.result"

@@ -307,3 +307,26 @@ test('ST8 offline, a filter never loaded: online only, the games of the device b
   await expect(page.getByText('Statistiques disponibles en ligne')).toBeVisible();
   await expect(page.locator('.history__word')).toHaveText(['JARDIN']);
 });
+
+test('ST9 with the keyboard, each new page starts at its top: stats, then back home (CA-109)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+  await page.getByRole('link', { name: 'Statistiques' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/stats$/);
+  // The URL changes before the page shows: Tab only once the previous page is gone
+  await expect(page.getByRole('heading', { level: 1, name: 'Statistiques' })).toBeVisible();
+  await expect(page.locator('app-home')).toHaveCount(0);
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Retour' })).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+  await expect(page.locator('app-stats')).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Statistiques' })).toBeFocused();
+});

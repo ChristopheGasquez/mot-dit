@@ -7,6 +7,11 @@
     <div
       #row
       class="grid__row"
+      [attr.role]="$index < labels().length ? 'img' : null"
+      [attr.aria-label]="labels()[$index]"
+      [attr.aria-hidden]="
+        $index > game().guesses.length || ($index === game().guesses.length && !playing()) || null
+      "
       [class.grid__row--shake]="shaking() && $index === game().guesses.length"
       (animationend)="onAnimationEnd($event)">
       @for (tile of row; track $index) {

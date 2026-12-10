@@ -1,18 +1,29 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   afterRenderEffect,
   Component,
   computed,
+  effect,
   ElementRef,
+  inject,
   input,
   output,
+  untracked,
   viewChildren,
 } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { MOTDIT } from '../../../core/models/motdit.constants';
 import { CurrentGame, LetterState } from '../../../core/models/motdit.model';
 
 type TileState = LetterState | 'empty' | 'typed' | 'current' | 'locked';
+
+const LETTER_LABEL: Record<LetterState, string> = {
+  correct: 'game.a11y.letterCorrect',
+  present: 'game.a11y.letterPresent',
+  absent: 'game.a11y.letterAbsent',
+};
 
 interface Tile {
   letter: string;
@@ -35,6 +46,11 @@ export class Grid {
   readonly shaking = input(false);
   /** The current row has stopped shaking. */
   readonly shaken = output();
+
+  readonly #announcer = inject(LiveAnnouncer);
+  readonly #transloco = inject(TranslocoService);
+  // Follows the language of the texts, once its file is loaded
+  readonly #translation = toSignal(this.#transloco.selectTranslation());
 
   // Signal queries cannot be ES private
   private readonly rowElements = viewChildren<ElementRef<HTMLElement>>('row');
@@ -68,7 +84,35 @@ export class Grid {
     });
   });
 
+  /** "Try 3: M correct, A misplaced, T absent…" for each row played (CA-108). */
+  protected readonly labels = computed(() => {
+    this.#translation();
+    const evaluations = this.evaluations();
+    return this.game().guesses.map((guess, row) =>
+      this.#transloco.translate('game.a11y.attempt', {
+        number: row + 1,
+        letters: [...guess]
+          .map((letter, i) =>
+            this.#transloco.translate(LETTER_LABEL[evaluations[row][i]], { letter }),
+          )
+          .join(', '),
+      }),
+    );
+  });
+
+  // The row announced once, when its last tile turns over
+  readonly #turned = computed(() =>
+    this.revealing() && this.revealed() === this.game().wordLength ? this.game().guesses.length : 0,
+  );
+
   constructor() {
+    effect(() => {
+      const row = this.#turned();
+      if (row) {
+        untracked(() => void this.#announcer.announce(this.labels()[row - 1]));
+      }
+    });
+
     // On a short screen the grid scrolls: the current row comes back into view after each guess
     // (CA-121)
     afterRenderEffect(() => {

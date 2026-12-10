@@ -21,3 +21,10 @@ app-grid * {
   -webkit-user-select: none;
   user-select: none;
 }
+
+// One visible focus everywhere, for the keyboard only (CA-109); offset so that it shows
+// around the accent buttons too
+:focus-visible {
+  outline: 2px solid var(--mdt-color-accent-text);
+  outline-offset: 2px;
+}

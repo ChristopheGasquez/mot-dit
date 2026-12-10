@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 
-// WCAG 2.x AA (CA-110): 4.5 for text, 3 for large text (tiles and keys)
+// WCAG 2.x AA (CA-110): 4.5 for text, 3 for large text (tiles and keys) and the focus ring
 const TEXT = 4.5;
 const LARGE = 3;
+const NON_TEXT = 3;
 
 const PAIRS: [text: string, background: string, minimum: number][] = [
   ['ink', 'bg', TEXT],
@@ -22,6 +23,9 @@ const PAIRS: [text: string, background: string, minimum: number][] = [
   ['on-absent', 'absent', LARGE],
   ['ink', 'key', LARGE],
   ['on-key-absent', 'key-absent', LARGE],
+  ['accent-text', 'bg', NON_TEXT],
+  ['accent-text', 'surface', NON_TEXT],
+  ['accent-text', 'key', NON_TEXT],
 ];
 
 const colors = Object.fromEntries(
