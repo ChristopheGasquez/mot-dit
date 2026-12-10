@@ -311,6 +311,22 @@ describe('Game', () => {
     expect(enter.defaultPrevented).toBe(false);
   });
 
+  it('leaves the focused button once a letter is typed or deleted: Enter then plays the row', () => {
+    const page = render();
+    const back = page.querySelector<HTMLElement>('.game__back');
+
+    for (const key of ['a', 'Backspace']) {
+      back?.focus();
+      back?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      expect(document.activeElement, key).not.toBe(back);
+    }
+
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    document.activeElement?.dispatchEvent(enter);
+
+    expect(service.submit).toHaveBeenCalled();
+  });
+
   it('keeps the focus where it is when a virtual key is pressed', () => {
     const page = render();
     const key = page.querySelector('.keyboard__key') as HTMLButtonElement;

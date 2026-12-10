@@ -608,6 +608,27 @@ test('G26 About from a game: the game stays behind', async ({ page }) => {
   await expect(row(page, 0)).toHaveText(['M', 'O', 'U', 'T', 'A', 'R', 'D', 'E']);
 });
 
+test('G27 Enter plays the row typed after a click on a header button', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  // Sound cut with the mouse, then the word typed on the physical keyboard
+  await page.getByRole('button', { name: 'Couper le son' }).click();
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Activer le son' })).toBeVisible();
+
+  // The virtual keys never take the focus: Enter still plays after one
+  await page.locator('.keyboard').getByRole('button', { name: 'A', exact: true }).click();
+  await page.keyboard.type('rchand');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]')).not.toHaveCount(0);
+  await expect(row(page, 1)).toHaveText(['M', 'A', 'R', 'C', 'H', 'A', 'N', 'D']);
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 
