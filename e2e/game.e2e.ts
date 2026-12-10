@@ -664,6 +664,28 @@ test('G28 the keyboard focus is visible everywhere, menu included (CA-109)', asy
   expect(await focusRing()).toBe(ring);
 });
 
+test('G29 a screen reader hears each guess, then the word at the end (CA-108)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cdk-live-announcer-element')).toHaveText(
+    'Essai 1 : M bien placée, O absente, U absente, T absente, A mal placée, R absente, ' +
+      'D absente, E absente',
+  );
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: /^Essai 1 :/ })).toBeVisible();
+
+  await page.keyboard.type('agasins');
+  await page.keyboard.press('Enter');
+  const end = page.getByRole('dialog', { name: 'Bravo !' });
+  await expect(end).toHaveAccessibleDescription('Le mot était MAGASINS');
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 
