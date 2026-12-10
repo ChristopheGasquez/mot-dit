@@ -591,7 +591,9 @@ test('G25 About, from the settings: version, sources, credits; back to the setti
 test('G26 About from a game: the game stays behind', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
   await page.keyboard.type('outarde');
+  await expect(row(page, 0)).toHaveText(['M', 'O', 'U', 'T', 'A', 'R', 'D', 'E']);
   await page.getByRole('button', { name: 'Menu du joueur' }).click();
   await page.getByRole('menuitem', { name: 'Paramètres' }).click();
   await page.getByRole('link', { name: 'À propos · version, dictionnaires, crédits' }).click();
