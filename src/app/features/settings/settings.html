@@ -91,6 +91,27 @@
       }
     </div>
   </div>
+  <div class="settings__row">
+    <span
+      id="settings-motion"
+      class="settings__label">
+      {{ 'settings.reducedMotion' | transloco }}
+    </span>
+    <div
+      class="settings__options"
+      role="group"
+      aria-labelledby="settings-motion">
+      @for (motion of motions; track motion.value) {
+        <button
+          type="button"
+          class="settings__option"
+          [attr.aria-pressed]="prefs().reducedMotion === motion.value"
+          (click)="update({ reducedMotion: motion.value })">
+          {{ motion.label | transloco }}
+        </button>
+      }
+    </div>
+  </div>
 </section>
 
 <section>

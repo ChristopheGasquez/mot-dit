@@ -190,6 +190,7 @@ describe('StorageService', () => {
         keyboard: 'auto' as const,
         sound: true,
         vibration: true,
+        reducedMotion: 'system' as const,
       };
       storage.savePrefs(prefs);
 

@@ -106,6 +106,26 @@ describe('Settings', () => {
     expect(control(page, 'Auto').getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('reduces the motion, as the system at first (CA-107)', () => {
+    const page = render();
+    const group = page.querySelector('[aria-labelledby="settings-motion"]');
+    expect(group?.getAttribute('role')).toBe('group');
+    expect(page.querySelector('#settings-motion')?.textContent?.trim()).toBe('Animations réduites');
+    expect(control(page, 'Système').getAttribute('aria-pressed')).toBe('true');
+
+    control(page, 'Oui').click();
+    fixture.detectChanges();
+
+    expect(prefs().reducedMotion).toBe('on');
+    expect(control(page, 'Oui').getAttribute('aria-pressed')).toBe('true');
+
+    control(page, 'Non').click();
+    fixture.detectChanges();
+
+    expect(prefs().reducedMotion).toBe('off');
+    expect(control(page, 'Système').getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('chooses the language of the texts', () => {
     const page = render();
     expect(control(page, 'Français').getAttribute('aria-pressed')).toBe('true');
