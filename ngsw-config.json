@@ -18,6 +18,7 @@
           "/icons/*.png",
           "/i18n/*.json",
           "/dict/*.json",
+          "/dict/ATTRIBUTION.md",
           "/sounds/*"
         ]
       }

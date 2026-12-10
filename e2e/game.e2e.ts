@@ -582,6 +582,10 @@ test('G25 About, from the settings: version, sources, credits; back to the setti
   await expect(about).toContainText(`Version ${version}`);
   await expect(about).toContainText('Lexique 4');
   await expect(about).toContainText('Kenney');
+  const licenses = about.getByRole('link', { name: 'Sources et licences complètes' });
+  const attribution = await page.request.get((await licenses.getAttribute('href')) ?? '');
+  expect(attribution.status()).toBe(200);
+  expect(await attribution.text()).toContain('Kevin Atkinson');
 
   await page.goBack();
   await expect(page).toHaveURL(/\/settings$/);

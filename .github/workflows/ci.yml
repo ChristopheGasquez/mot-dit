@@ -66,6 +66,7 @@ jobs:
           test "$(curl -fsS -H 'Accept-Encoding: gzip' http://localhost:8080/dict/fr-8.json | wc -c)" -lt 80000
           curl -fsSI http://localhost:8080/manifest.webmanifest | grep -qi "content-type: application/manifest+json"
           curl -fsSI http://localhost:8080/sounds/correct.wav | grep -qi "content-type: audio/wav"
+          curl -fsSI http://localhost:8080/dict/ATTRIBUTION.md | grep -qi "content-type: text/plain; charset=utf-8"
           curl -fsS http://localhost:8080/ngsw.json | grep -q '"configVersion"'
 
   # Browsers and their system packages come with the image: no apt step, whose mirrors could take
