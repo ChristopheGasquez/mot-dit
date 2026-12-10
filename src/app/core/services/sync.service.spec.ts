@@ -453,6 +453,20 @@ describe('SyncService', () => {
       expect(storage.stats(USER)['fr-5']).toBeUndefined();
     });
 
+    it('tells the screens once the account data is saved', async () => {
+      verified.set(true);
+      create();
+      const sync = TestBed.inject(SyncService);
+      expect(sync.synced()).toBe(0);
+
+      await answerDownload();
+      expect(sync.synced()).toBe(1);
+
+      sync.push();
+      await answerDownload();
+      expect(sync.synced()).toBe(2);
+    });
+
     it('writes nothing for an account that left meanwhile', async () => {
       verified.set(true);
       create();

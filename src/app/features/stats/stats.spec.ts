@@ -59,6 +59,7 @@ describe('Stats', () => {
   const cached = vi.fn((): CachedStats => ({}));
   const load = vi.fn((): Observable<StatsResponse> => of(response()));
   const prefs = signal({ wordLang: 'fr', wordLength: 8 } as Prefs);
+  const synced = signal(0);
 
   beforeEach(() => {
     // Not implemented by jsdom, used by the history
@@ -72,6 +73,7 @@ describe('Stats', () => {
     signedIn.set(false);
     verified.set(false);
     online.set(true);
+    synced.set(0);
     games.mockReset().mockReturnValue([]);
     cached.mockReset().mockReturnValue({});
     load.mockReset().mockImplementation(() => of(response()));
@@ -101,7 +103,10 @@ describe('Stats', () => {
         },
         { provide: ConnectivityService, useValue: { online } },
         { provide: StorageService, useValue: { games, stats: cached } },
-        { provide: SyncService, useValue: { stats: load, history: vi.fn(() => NEVER) } },
+        {
+          provide: SyncService,
+          useValue: { stats: load, history: vi.fn(() => NEVER), synced },
+        },
         { provide: SettingsService, useValue: { prefs } },
         { provide: LanguageService, useValue: { lang: signal('fr') } },
       ],
@@ -271,6 +276,17 @@ describe('Stats', () => {
 
       expect(load).toHaveBeenLastCalledWith('en', 'all');
       expect(pressed(page(fixture))).toEqual(['English', 'Toutes']);
+    });
+
+    it('loads them again after a sync, attached games included (CA-74)', async () => {
+      const fixture = await signedInPage();
+      expect(load).toHaveBeenCalledOnce();
+
+      synced.set(1);
+      await fixture.whenStable();
+
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(load).toHaveBeenLastCalledWith('fr', 8);
     });
 
     it('shows the last stats received offline (CA-69)', async () => {

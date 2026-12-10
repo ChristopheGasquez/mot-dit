@@ -330,3 +330,28 @@ test('ST9 with the keyboard, each new page starts at its top: stats, then back h
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Statistiques' })).toBeFocused();
 });
+
+test('ST10 guest games attached from the statistics: the screen shows them at once (CA-74)', async ({
+  page,
+}) => {
+  const games = [
+    guestGame('7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9ca1', 'MOUTARDE'),
+    guestGame('7d6c2b4e-1a0f-4c8e-9b3d-5e2f1a0b9ca2', 'CAROTTES'),
+  ];
+  await seedStorage(page, {
+    'motdit:guest:games': games,
+    'motdit:guest:played': { 'fr-8': { resetAt: null, words: ['MOUTARDE', 'CAROTTES'] } },
+  });
+  // Back from the sign-in started on the statistics screen
+  await page.goto('/stats');
+  await expect(page.getByText('Aucune partie pour ces filtres')).toBeVisible();
+
+  const dialog = page.getByRole('dialog', { name: 'Rattacher vos 2 parties à votre compte ?' });
+  await dialog.getByRole('button', { name: 'Oui, les rattacher' }).click();
+
+  await expect.poll(() => figures(page)).toContain('parties 2');
+  // Same date for both: any order
+  await expect(page.locator('.history__word')).toHaveCount(2);
+  await expect(page.locator('.history')).toContainText('MOUTARDE');
+  await expect(page.locator('.history')).toContainText('CAROTTES');
+});
