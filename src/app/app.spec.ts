@@ -148,3 +148,43 @@ describe('App startup screen', () => {
     expect(loader.isConnected).toBe(false);
   });
 });
+
+describe('App page change (CA-109)', () => {
+  @Component({
+    selector: 'app-first',
+    template: '<button>first</button>',
+    host: { tabindex: '-1' },
+  })
+  class First {}
+
+  @Component({
+    selector: 'app-second',
+    template: '<button>second</button>',
+    host: { tabindex: '-1' },
+  })
+  class Second {}
+
+  it('focuses the new page, not the first one at startup', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideRouter([
+          { path: 'first', component: First },
+          { path: 'second', component: Second },
+        ]),
+      ],
+    });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/first');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(document.body);
+    (fixture.nativeElement as HTMLElement).querySelector('button')?.focus();
+    expect(document.activeElement?.textContent).toBe('first');
+
+    await router.navigateByUrl('/second');
+
+    expect(document.activeElement?.tagName).toBe('APP-SECOND');
+  });
+});

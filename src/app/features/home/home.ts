@@ -29,6 +29,8 @@ import { PlayerMenu } from '../player-menu/player-menu';
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',
+  // Focused at each page change (App)
+  host: { tabindex: '-1' },
 })
 export class Home {
   readonly #confirm = inject(ConfirmService);

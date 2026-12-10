@@ -28,3 +28,8 @@ app-grid * {
   outline: 2px solid var(--mdt-color-accent-text);
   outline-offset: 2px;
 }
+
+// Focused by the code only (a page, a window): no ring around the whole screen
+[tabindex='-1']:focus-visible {
+  outline: none;
+}

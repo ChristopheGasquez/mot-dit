@@ -308,7 +308,7 @@ test('ST8 offline, a filter never loaded: online only, the games of the device b
   await expect(page.locator('.history__word')).toHaveText(['JARDIN']);
 });
 
-test('ST9 with the keyboard, each new page starts at its top: stats, then back home (CA-109)', async ({
+test('ST9 with the keyboard, each new page starts at its top: stats, home, game (CA-109)', async ({
   page,
 }) => {
   await page.goto('/');
@@ -324,4 +324,11 @@ test('ST9 with the keyboard, each new page starts at its top: stats, then back h
   await expect(page).toHaveURL(/\/$/);
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Statistiques' })).toBeFocused();
+
+  // Home to the game: the header first, Enter still plays the row typed
+  await page.getByRole('button', { name: 'Jouer' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/game$/);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: "Retour à l'accueil" })).toBeFocused();
 });

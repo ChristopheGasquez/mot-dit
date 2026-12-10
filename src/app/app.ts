@@ -24,6 +24,8 @@ export class App {
   readonly #attach = inject(AttachService);
   readonly #auth = inject(AuthService);
   readonly #toast = inject(ToastService);
+  readonly #document = inject(DOCUMENT);
+  #pages = 0;
 
   constructor() {
     const loader = inject(DOCUMENT).querySelector('.app-loader');
@@ -58,5 +60,18 @@ export class App {
         });
       }
     });
+  }
+
+  /**
+   * The element focused on the previous page is gone with it: without this, the next Tab could
+   * leave the page. The new page takes the focus, the keyboard starts at its top (CA-109).
+   */
+  protected onPage(): void {
+    // Not at startup: nothing was focused before
+    if (this.#pages++) {
+      this.#document
+        .querySelector<HTMLElement>('router-outlet + *')
+        ?.focus({ preventScroll: true });
+    }
   }
 }

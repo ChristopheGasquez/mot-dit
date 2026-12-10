@@ -40,6 +40,8 @@ const REFUSED_VIBRATION = [30, 60, 30];
   styleUrl: './game.scss',
   templateUrl: './game.html',
   host: {
+    // Focused at each page change (App)
+    tabindex: '-1',
     '(document:keydown)': 'onKeydown($event)',
     '(document:visibilitychange)': 'onVisibilityChange()',
     '(window:pagehide)': 'service.pause()',

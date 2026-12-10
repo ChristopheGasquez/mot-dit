@@ -21,6 +21,8 @@ import { StatsInvite } from './stats-invite/stats-invite';
   selector: 'app-stats',
   styleUrl: './stats.scss',
   templateUrl: './stats.html',
+  // Focused at each page change (App)
+  host: { tabindex: '-1' },
 })
 export class Stats {
   readonly #language = inject(LanguageService);
