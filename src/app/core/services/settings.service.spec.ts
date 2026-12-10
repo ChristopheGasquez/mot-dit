@@ -14,6 +14,7 @@ describe('SettingsService', () => {
   afterEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
+    document.documentElement.classList.remove('motion-reduced');
   });
 
   it('starts with the defaults of the spec (CA-55)', () => {
@@ -25,6 +26,7 @@ describe('SettingsService', () => {
       keyboard: 'auto',
       sound: true,
       vibration: true,
+      reducedMotion: 'system',
     });
   });
 
@@ -67,5 +69,56 @@ describe('SettingsService', () => {
     TestBed.resetTestingModule();
 
     expect(create().prefs()).toMatchObject({ wordLang: 'en', wordLength: 6 });
+  });
+
+  describe('reduced motion (CA-107)', () => {
+    let system: EventTarget & { matches: boolean };
+
+    beforeEach(() => {
+      system = Object.assign(new EventTarget(), { matches: false });
+      vi.spyOn(window, 'matchMedia').mockReturnValue(system as unknown as MediaQueryList);
+    });
+
+    function systemChanges(matches: boolean): void {
+      system.matches = matches;
+      system.dispatchEvent(Object.assign(new Event('change'), { matches }));
+    }
+
+    function reduced(): boolean {
+      TestBed.tick();
+      return document.documentElement.classList.contains('motion-reduced');
+    }
+
+    it('follows the system setting, even when it changes', () => {
+      system.matches = true;
+      const settings = create();
+
+      expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+      expect(settings.reducedMotion()).toBe(true);
+      expect(reduced()).toBe(true);
+
+      systemChanges(false);
+
+      expect(settings.reducedMotion()).toBe(false);
+      expect(reduced()).toBe(false);
+    });
+
+    it('reduces the motion when asked, whatever the system', () => {
+      const settings = create();
+
+      settings.update({ reducedMotion: 'on' });
+
+      expect(reduced()).toBe(true);
+    });
+
+    it('keeps the motion when asked, whatever the system', () => {
+      system.matches = true;
+      const settings = create();
+
+      settings.update({ reducedMotion: 'off' });
+      systemChanges(true);
+
+      expect(reduced()).toBe(false);
+    });
   });
 });

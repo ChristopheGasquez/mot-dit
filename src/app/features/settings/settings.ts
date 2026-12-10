@@ -35,6 +35,11 @@ export class Settings {
     azerty: 'settings.keyboardAzerty',
     qwerty: 'settings.keyboardQwerty',
   };
+  protected readonly motions: { value: Prefs['reducedMotion']; label: string }[] = [
+    { value: 'system', label: 'settings.system' },
+    { value: 'on', label: 'settings.yes' },
+    { value: 'off', label: 'settings.no' },
+  ];
 
   protected update(changes: Partial<Prefs>): void {
     this.#settings.update(changes);

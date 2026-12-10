@@ -533,6 +533,41 @@ test('G23 a long press selects nothing, quick taps are not a zoom @mobile', asyn
   expect(await style('.grid__tile', 'userSelect')).toBe('none');
 });
 
+test('G24 reduced motion: fades instead of moves, as the system or as chosen (CA-107)', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+
+  await page.keyboard.type('zzzzzzz');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.grid__row--shake')).toHaveCSS('animation-name', /grid-blink/);
+
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press('Backspace');
+  }
+  await page.keyboard.type('outarde');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-reveal]').first()).toHaveCSS('animation-name', /grid-fade/);
+  await expect(page.locator('[data-reveal]')).toHaveCount(0);
+
+  // "No" wins over the system
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Paramètres' }).click();
+  await page
+    .getByRole('group', { name: 'Animations réduites' })
+    .getByRole('button', { name: 'Non' })
+    .click();
+  await page.getByRole('button', { name: 'Fermer' }).click();
+
+  // The focus is back on the menu button, which Enter would open
+  await page.keyboard.type('archand');
+  await page.getByRole('button', { name: 'Valider le mot' }).click();
+  await expect(page.locator('[data-reveal]').first()).toHaveCSS('animation-name', /grid-reveal/);
+});
+
 test('G2 /game without a game goes back home', async ({ page }) => {
   await page.goto('/game');
 

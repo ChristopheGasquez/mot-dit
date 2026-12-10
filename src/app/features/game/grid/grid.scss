@@ -77,6 +77,17 @@
   }
 }
 
+// Reduced motion: the moves become plain fades (CA-107)
+:host-context(.motion-reduced) {
+  .grid__row--shake {
+    animation: grid-blink 400ms ease-in-out;
+  }
+
+  .grid__tile[data-reveal] {
+    animation-name: grid-fade;
+  }
+}
+
 @keyframes grid-reveal {
   from {
     transform: rotateX(90deg);
@@ -92,5 +103,17 @@
   40%,
   80% {
     transform: translateX(6px);
+  }
+}
+
+@keyframes grid-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grid-blink {
+  50% {
+    opacity: 0.4;
   }
 }
