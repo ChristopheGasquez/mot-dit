@@ -7,6 +7,7 @@ import { PostGamesResponse } from '../models/motdit.model';
 import { AppConfigService } from './app-config.service';
 import { ConfirmService } from './confirm.service';
 import { StorageService } from './storage.service';
+import { SyncService } from './sync.service';
 import { ToastService } from './toast.service';
 
 /** Guest games joining the account at sign-in (CA-73 to CA-76, CA-136). */
@@ -17,6 +18,7 @@ export class AttachService {
   readonly #storage = inject(StorageService);
   readonly #confirm = inject(ConfirmService);
   readonly #toast = inject(ToastService);
+  readonly #sync = inject(SyncService);
 
   offer(): void {
     const games = this.#storage.games('guest').slice(-MOTDIT.GAMES_PER_REQUEST_MAX);
@@ -31,7 +33,11 @@ export class AttachService {
           this.#http.post<PostGamesResponse>(`${this.#config.apiUrl}/motdit/games`, { games }),
         ),
         // Accepted, duplicates and rejected alike: the guest profile is done with
-        tap(() => this.#storage.removeProfile('guest')),
+        tap(() => {
+          this.#storage.removeProfile('guest');
+          // The attached games come back with the account data and its stats
+          this.#sync.push();
+        }),
         catchError((error: unknown) => {
           // Nothing removed: the question comes back at the next sign-in
           const network = error instanceof HttpErrorResponse && error.status === 0;

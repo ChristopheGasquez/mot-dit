@@ -44,7 +44,7 @@ export class Stats {
   readonly #fetched = rxResource({
     params: () =>
       this.auth.verified() && this.#online()
-        ? { lang: this.lang(), length: this.length() }
+        ? { lang: this.lang(), length: this.length(), synced: this.#sync.synced() }
         : undefined,
     stream: ({ params }) => this.#sync.stats(params.lang, params.length),
   });

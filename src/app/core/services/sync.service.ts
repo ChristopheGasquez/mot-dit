@@ -46,6 +46,9 @@ export class SyncService {
   readonly #pending = signal(0);
   /** Games and resets not sent yet: the discreet icon. */
   readonly pending = this.#pending.asReadonly();
+  readonly #synced = signal(0);
+  /** Bumped after each download: screens showing account data read it again. */
+  readonly synced = this.#synced.asReadonly();
 
   #running = false;
   #again = false;
@@ -198,6 +201,7 @@ export class SyncService {
     this.#storage.savePlayed(profile, data.played);
     this.#auth.saveServerTime(sync.serverTime);
     await this.#loadStats(profile, sync.full);
+    this.#synced.update((count) => count + 1);
   }
 
   // Everything, and the combination chosen at home (data model)

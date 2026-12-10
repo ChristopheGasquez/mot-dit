@@ -8,6 +8,7 @@ import { AppConfigService } from './app-config.service';
 import { AttachService } from './attach.service';
 import { ConfirmService } from './confirm.service';
 import { StorageService } from './storage.service';
+import { SyncService } from './sync.service';
 import { ToastService } from './toast.service';
 
 const GAMES_URL = 'https://api.test/motdit/games';
@@ -32,6 +33,7 @@ function game(id: string): FinishedGame {
 describe('AttachService', () => {
   const ask = vi.fn<(key: string, params?: object) => Observable<boolean>>();
   const show = vi.fn();
+  const push = vi.fn();
   let storage: StorageService;
   let http: HttpTestingController;
 
@@ -39,6 +41,7 @@ describe('AttachService', () => {
     localStorage.clear();
     ask.mockReset();
     show.mockReset();
+    push.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -46,6 +49,7 @@ describe('AttachService', () => {
         { provide: AppConfigService, useValue: { apiUrl: 'https://api.test' } },
         { provide: ConfirmService, useValue: { ask } },
         { provide: ToastService, useValue: { show } },
+        { provide: SyncService, useValue: { push } },
       ],
     });
     storage = TestBed.inject(StorageService);
@@ -84,6 +88,7 @@ describe('AttachService', () => {
     TestBed.inject(AttachService).offer();
 
     expect(storage.games('guest')).toHaveLength(2);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('sends the guest games in one call on Yes, then empties the guest profile (CA-74)', () => {
@@ -101,6 +106,17 @@ describe('AttachService', () => {
     expect(show).not.toHaveBeenCalled();
   });
 
+  it('then syncs, for the attached games and stats to come back (CA-74)', () => {
+    guestGames('1');
+    ask.mockReturnValue(of(true));
+
+    TestBed.inject(AttachService).offer();
+    expect(push).not.toHaveBeenCalled();
+    http.expectOne(GAMES_URL).flush({ accepted: ['1'], duplicates: [], rejected: [] });
+
+    expect(push).toHaveBeenCalledOnce();
+  });
+
   it('keeps everything when the network fails', () => {
     guestGames('1');
     ask.mockReturnValue(of(true));
@@ -110,6 +126,7 @@ describe('AttachService', () => {
 
     expect(storage.games('guest')).toHaveLength(1);
     expect(show).toHaveBeenCalledWith('api.network');
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('keeps everything when the server fails', () => {

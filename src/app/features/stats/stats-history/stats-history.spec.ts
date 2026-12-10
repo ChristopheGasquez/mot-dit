@@ -60,6 +60,7 @@ function page(data: FinishedGame[], number: number, totalPages: number): History
 describe('StatsHistory', () => {
   const verified = signal(true);
   const online = signal(true);
+  const synced = signal(0);
   const games = vi.fn((): FinishedGame[] => []);
   const history = vi.fn((): Observable<HistoryResponse> => of(page([], 1, 1)));
   let fixture: ComponentFixture<StatsHistory>;
@@ -71,6 +72,7 @@ describe('StatsHistory', () => {
     vi.setSystemTime(new Date(2026, 11, 9, 21, 30));
     verified.set(true);
     online.set(true);
+    synced.set(0);
     games.mockReset().mockReturnValue([]);
     history.mockReset().mockReturnValue(of(page([], 1, 1)));
     TestBed.configureTestingModule({
@@ -86,7 +88,7 @@ describe('StatsHistory', () => {
         { provide: AuthService, useValue: { verified, session: signal({ profile: 'user:u1' }) } },
         { provide: ConnectivityService, useValue: { online } },
         { provide: StorageService, useValue: { games } },
-        { provide: SyncService, useValue: { history } },
+        { provide: SyncService, useValue: { history, synced } },
         { provide: LanguageService, useValue: { lang: signal('fr') } },
       ],
     });
@@ -139,6 +141,17 @@ describe('StatsHistory', () => {
       'BALCONS',
       'CAROTTES',
     ]);
+  });
+
+  it('reads the games of the device again after a sync (CA-74)', () => {
+    const element = render();
+    expect(words(element)).toEqual([]);
+
+    games.mockReturnValue([game('g1', { word: 'CAROTTES' })]);
+    synced.set(1);
+    fixture.detectChanges();
+
+    expect(words(element)).toEqual(['CAROTTES']);
   });
 
   it('shows when, how and the result of each game', () => {
