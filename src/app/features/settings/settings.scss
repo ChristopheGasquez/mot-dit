@@ -139,3 +139,12 @@
     cursor: default;
   }
 }
+
+.settings__about {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mdt-color-ink);
+  font: var(--mdt-font-body);
+  text-decoration: underline;
+}

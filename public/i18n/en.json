@@ -172,7 +172,7 @@
     "signOut": "Sign out",
     "reset": "Reset statistics and history",
     "needsConnection": "Requires a connection",
-    "about": "About"
+    "about": "About · version, dictionaries, credits"
   },
   "about": {
     "title": "About",
@@ -180,6 +180,7 @@
     "dictionaries": "Dictionaries",
     "dictionariesText": "Word lists generated from Lexique 4 (Boris New, Christophe Pallier et al., lexique.org), SCOWL (Kevin Atkinson) and wordfreq (Robyn Speer). They are distributed under the CC BY-SA 4.0 license.",
     "credits": "Credits",
+    "creditsText": "Sounds: Kenney (kenney.nl), public domain (CC0). Font: Space Grotesk (Florian Karsten), SIL Open Font License 1.1.",
     "dataNote": "Without an account, your games are kept on this device: if your browser clears site data, games not linked to an account are lost."
   },
   "confirm": {

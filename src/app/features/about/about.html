@@ -1,0 +1,35 @@
+<header class="about__header">
+  <h2
+    id="about-title"
+    class="about__title">
+    {{ 'about.title' | transloco }}
+  </h2>
+  <button
+    type="button"
+    class="about__close"
+    [attr.aria-label]="'common.close' | transloco"
+    (click)="dialogRef.close()">
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true">
+      <path
+        d="M6 6l12 12M18 6L6 18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round" />
+    </svg>
+  </button>
+</header>
+<p class="about__version">{{ 'about.version' | transloco: { version } }}</p>
+<section>
+  <h3 class="about__label">{{ 'about.dictionaries' | transloco }}</h3>
+  <p class="about__text">{{ 'about.dictionariesText' | transloco }}</p>
+</section>
+<section>
+  <h3 class="about__label">{{ 'about.credits' | transloco }}</h3>
+  <p class="about__text">{{ 'about.creditsText' | transloco }}</p>
+</section>
+<p class="about__note">{{ 'about.dataNote' | transloco }}</p>

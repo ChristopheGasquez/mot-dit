@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { type Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
@@ -566,6 +568,44 @@ test('G24 reduced motion: fades instead of moves, as the system or as chosen (CA
   await page.keyboard.type('archand');
   await page.getByRole('button', { name: 'Valider le mot' }).click();
   await expect(page.locator('[data-reveal]').first()).toHaveCSS('animation-name', /grid-reveal/);
+});
+
+test('G25 About, from the settings: version, sources, credits; back to the settings', async ({
+  page,
+}) => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+  await page.goto('/settings');
+  await page.getByRole('link', { name: 'À propos · version, dictionnaires, crédits' }).click();
+
+  await expect(page).toHaveURL(/\/about$/);
+  const about = page.getByRole('dialog', { name: 'À propos' });
+  await expect(about).toContainText(`Version ${version}`);
+  await expect(about).toContainText('Lexique 4');
+  await expect(about).toContainText('Kenney');
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole('dialog', { name: 'Paramètres' })).toBeVisible();
+});
+
+test('G26 About from a game: the game stays behind', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jouer' }).click();
+  await expect(page).toHaveURL(/\/game$/);
+  await page.keyboard.type('outarde');
+  await expect(row(page, 0)).toHaveText(['M', 'O', 'U', 'T', 'A', 'R', 'D', 'E']);
+  await page.getByRole('button', { name: 'Menu du joueur' }).click();
+  await page.getByRole('menuitem', { name: 'Paramètres' }).click();
+  await page.getByRole('link', { name: 'À propos · version, dictionnaires, crédits' }).click();
+
+  await expect(page).toHaveURL(/\/game\/about$/);
+  await page
+    .getByRole('dialog', { name: 'À propos' })
+    .getByRole('button', { name: 'Fermer' })
+    .click();
+
+  await expect(page).toHaveURL(/\/game$/);
+  await expect(row(page, 0)).toHaveText(['M', 'O', 'U', 'T', 'A', 'R', 'D', 'E']);
 });
 
 test('G2 /game without a game goes back home', async ({ page }) => {

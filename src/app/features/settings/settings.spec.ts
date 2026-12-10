@@ -1,6 +1,7 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
 import fr from '../../../../public/i18n/fr.json';
@@ -46,6 +47,7 @@ describe('Settings', () => {
         }),
       ],
       providers: [
+        provideRouter([]),
         { provide: DialogRef, useValue: { close } },
         {
           provide: AuthService,
@@ -165,6 +167,14 @@ describe('Settings', () => {
     expect(close).toHaveBeenCalled();
   });
 
+  it('links to About, at the bottom', () => {
+    const link = render().querySelector('a.settings__about');
+
+    expect(link?.textContent?.trim()).toBe('À propos · version, dictionnaires, crédits');
+    expect(link?.getAttribute('href')).toBe('/about');
+    expect(link?.parentElement?.lastElementChild).toBe(link);
+  });
+
   describe('account', () => {
     it('lets a guest sign in', () => {
       const link = render().querySelector('a.settings__sign-in');
@@ -178,7 +188,7 @@ describe('Settings', () => {
 
       const page = render();
 
-      expect(page.querySelector('a')).toBeNull();
+      expect(page.querySelector('a.settings__sign-in')).toBeNull();
       expect(control(page, 'Se connecter').disabled).toBe(true);
       expect(page.textContent).toContain('Nécessite une connexion');
     });

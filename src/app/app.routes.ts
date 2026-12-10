@@ -24,6 +24,13 @@ const rulesConfig = {
   autoFocus: '.rules__start',
 };
 
+const about = () => import('./features/about/about').then((m) => m.About);
+const aboutConfig = {
+  ariaLabelledBy: 'about-title',
+  backdropClass: 'dialog-backdrop',
+  panelClass: 'dialog-pane--sheet',
+};
+
 const stats = () => import('./features/stats/stats').then((m) => m.Stats);
 
 const settings = () => import('./features/settings/settings').then((m) => m.Settings);
@@ -47,6 +54,7 @@ export const routes: Routes = [
         component: RoutedDialog,
         data: { dialog: settings, config: settingsConfig },
       },
+      { path: 'about', component: RoutedDialog, data: { dialog: about, config: aboutConfig } },
     ],
   },
   {
@@ -62,6 +70,7 @@ export const routes: Routes = [
         component: RoutedDialog,
         data: { dialog: settings, config: settingsConfig },
       },
+      { path: 'about', component: RoutedDialog, data: { dialog: about, config: aboutConfig } },
       {
         path: 'end',
         component: RoutedDialog,
